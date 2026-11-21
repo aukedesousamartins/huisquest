@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HuisQuest</title>
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HuisQuest">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{
+  --bg:#0f1115;--card:#181b22;--card2:#20242d;--line:#2a2f3a;--text:#f2f4f8;--muted:#9aa3b2;
+  --accent:#ff8a3d;--accent2:#ff4f8b;--green:#3ddc97;--blue:#5aa9ff;--gold:#ffd166;--red:#ff6b6b;
+  --radius:18px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.35}
+body{min-height:100vh;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+.app{max-width:520px;margin:0 auto;padding:calc(var(--safe-t) + 12px) 16px calc(96px + var(--safe-b))}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.top h1{font-size:22px;margin:0;letter-spacing:-.3px}
+.top .sub{color:var(--muted);font-size:14px}
+.iconbtn{width:40px;height:40px;border-radius:12px;background:var(--card);display:grid;place-items:center;font-size:18px}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+.dot.off{background:var(--red);box-shadow:0 0 8px var(--red)}
+.dot.demo{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.row{display:flex;gap:12px}
+.row>.card{flex:1;margin-bottom:12px}
+.label{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.big{font-size:28px;font-weight:800;letter-spacing:-.5px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.bar{height:12px;border-radius:999px;background:var(--card2);overflow:hidden;margin:10px 0 6px}
+.bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.bar.green>i{background:linear-gradient(90deg,#2bb67d,var(--green))}
+.bar.blue>i{background:linear-gradient(90deg,#3d7dff,var(--blue))}
+.bar.thin{height:8px}
+.house{display:flex;align-items:center;gap:14px}
+.house .emoji{font-size:54px;width:76px;height:76px;border-radius:20px;background:linear-gradient(135deg,#2a2240,#3a1f2f);display:grid;place-items:center;flex-shrink:0}
+.lvdots{display:flex;gap:6px;margin-top:12px}
+.lvdots span{flex:1;height:6px;border-radius:3px;background:var(--card2)}
+.lvdots span.done{background:var(--green)}
+.lvdots span.now{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 16px;border-radius:14px;font-weight:700;background:var(--card2)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 20px rgba(255,79,139,.25)}
+.btn.green{background:linear-gradient(135deg,#2bb67d,var(--green));color:#062015}
+.btn.small{padding:9px 12px;font-size:14px;border-radius:11px}
+.btn:active{transform:scale(.97)}
+.btn[disabled]{opacity:.45}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--card2);color:var(--muted)}
+.pill.xp{background:rgba(255,138,61,.15);color:var(--accent)}
+.pill.gold{background:rgba(255,209,102,.15);color:var(--gold)}
+.pill.green{background:rgba(61,220,151,.15);color:var(--green)}
+.pill.blue{background:rgba(90,169,255,.15);color:var(--blue)}
+.list .item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list .item:last-child{border-bottom:0}
+.item .ic{font-size:26px;width:44px;height:44px;border-radius:14px;background:var(--card2);display:grid;place-items:center;flex-shrink:0}
+.item .grow{flex:1;min-width:0}
+.item .t{font-weight:650}
+.task{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start}
+.task.done{opacity:.6}
+.task .check{width:30px;height:30px;border-radius:10px;border:2px solid var(--line);flex-shrink:0;display:grid;place-items:center;font-size:16px;margin-top:1px}
+.task.done .check{background:var(--green);border-color:var(--green);color:#062015}
+.task .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.task .ta{display:flex;gap:6px;margin-top:10px}
+.chips{display:flex;gap:8px;margin:4px 0 14px;overflow-x:auto}
+.chip{padding:8px 14px;border-radius:999px;background:var(--card);color:var(--muted);font-weight:650;font-size:14px;white-space:nowrap}
+.chip.on{background:var(--text);color:var(--bg)}
+.section{margin:18px 0 8px;font-weight:750;font-size:15px;color:var(--muted)}
+.nav{position:fixed;left:0;right:0;bottom:0;background:rgba(15,17,21,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 8px calc(8px + var(--safe-b));display:flex;justify-content:center;z-index:20}
+.nav .in{max-width:520px;width:100%;display:flex}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);padding:6px 0;position:relative}
+.nav button b{font-size:22px;font-weight:400;filter:grayscale(1);opacity:.7}
+.nav button.on{color:var(--text)}
+.nav button.on b{filter:none;opacity:1}
+.nav .badge{position:absolute;top:2px;right:calc(50% - 22px);background:var(--accent2);color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:1px 6px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:18px 18px calc(22px + var(--safe-b));animation:up .25s cubic-bezier(.2,.8,.2,1);max-height:90vh;overflow:auto}
+.sheet h2{margin:4px 0 14px;font-size:20px}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;padding:10px;border-radius:9px;font-weight:700;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--text)}
+.amounts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.amounts button{padding:8px 12px;border-radius:10px;background:var(--card2);font-weight:650;font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 84px);transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:12px 16px;border-radius:14px;z-index:60;font-weight:650;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:drop .3s;max-width:90vw;text-align:center}
+.overlay{position:fixed;inset:0;z-index:55;display:grid;place-items:center;background:radial-gradient(circle at center,rgba(255,79,139,.25),rgba(0,0,0,.8));animation:fade .3s}
+.overlay .box{text-align:center;padding:30px}
+.overlay .em{font-size:110px;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+.overlay h2{font-size:34px;margin:8px 0;background:linear-gradient(90deg,var(--gold),var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900}
+canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:70}
+.welcome{min-height:80vh;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.welcome .logo{font-size:72px;text-align:center}
+.welcome h1{text-align:center;margin:0;font-size:30px}
+.welcome p{text-align:center;color:var(--muted);margin:0 0 10px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.who button{background:var(--card);border-radius:18px;padding:24px 10px;font-size:18px;font-weight:750;display:flex;flex-direction:column;align-items:center;gap:8px}
+.who button span{font-size:40px}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.loot{display:flex;gap:14px;align-items:center}
+.loot .em{font-size:40px;width:64px;height:64px;border-radius:18px;background:var(--card2);display:grid;place-items:center;flex-shrink:0}
+.loot.ready .em{background:linear-gradient(135deg,#3a2a10,#4a1f30);box-shadow:0 0 0 2px var(--gold) inset}
+.split{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--card2);margin:10px 0 6px}
+.split i{display:block;height:100%}
+a{color:var(--blue)}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes drop{from{transform:translate(-50%,20px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@keyframes pop{0%{transform:scale(.2) rotate(-20deg)}100%{transform:none}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<canvas id="confetti"></canvas>
+<script>
+(function(){
+'use strict';
+
+// ---------------- Config & opslag ----------------
+var CFG_KEY = 'hq_cfg_v1', DEMO_KEY = 'hq_demo_v1', SEEN_KEY = 'hq_seen_v1';
+function loadCfg(){ try { return JSON.parse(localStorage.getItem(CFG_KEY)) || {}; } catch(e){ return {}; } }
+function saveCfg(c){ try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch(e){} }
+var cfg = loadCfg();
+
+// Koppellink: #setup=<url>&code=<code>
+(function readSetupLink(){
+  var h = location.hash.replace(/^#/, '');
+  if (!h) return;
+  var q = {};
+  h.split('&').forEach(function(p){ var kv = p.split('='); q[decodeURIComponent(kv[0])] = decodeURIComponent(kv.slice(1).join('=') || ''); });
+  if (q.setup && q.code) {
+    cfg.url = q.setup; cfg.code = q.code; cfg.demo = false; delete cfg.who;
+    saveCfg(cfg);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+})();
+
+// ---------------- Hulpfuncties ----------------
+var eur = new Intl.NumberFormat('nl-NL', {style:'currency', currency:'EUR', maximumFractionDigits:0});
+function E(n){ return eur.format(Math.round(Number(n) || 0)); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function num(v, d){ var n = Number(v); return isFinite(n) ? n : (d || 0); }
+function clamp(x){ return Math.max(0, Math.min(1, x)); }
+function uid(){ return Math.random().toString(36).slice(2, 10); }
+function weekKey(d){
+  d = new Date(d); if (isNaN(d)) return null;
+  var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  var day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  var y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  var w = Math.ceil(((t - y0) / 86400000 + 1) / 7);
+  return t.getUTCFullYear() * 100 + w;
+}
+function prevWeek(d){ return new Date(d.getTime() - 7 * 86400000); }
+function ago(iso){
+  var d = new Date(iso); if (isNaN(d)) return '';
+  var s = (Date.now() - d) / 1000;
+  if (s < 60) return 'net';
+  if (s < 3600) return Math.floor(s / 60) + ' min';
+  if (s < 86400) return Math.floor(s / 3600) + ' uur';
+  if (s < 86400 * 7) return Math.floor(s / 86400) + ' d';
+  return d.toLocaleDateString('nl-NL', {day:'numeric', month:'short'});
+}
+
+// ---------------- Demo-data (zelfde opzet als de Google Sheet) ----------------
+function demoSeed(){
+  var now = new Date(), iso = function(daysAgo){ return new Date(now - daysAgo * 86400000).toISOString(); };
+  var t = function(titel, xp, level, status, door, klaar){ return {id:uid(), titel:titel, xp:xp, level:level, status:status||'open', geclaimd_door:door||'', gemaakt_door:'Setup', gemaakt_op:iso(20), klaar_door:status==='klaar'?door:'', klaar_op:klaar?iso(klaar):''}; };
+  return {
+    instellingen:{spelers:'Auke,Cynthia', weekdoel_stortingen:1, weekdoel_taken:2, xp_per_10_euro:1, xp_level_up:500},
+    potjes:[
+      {id:'buffer', naam:'Noodbuffer', emoji:'🛟', doel:15000, level:1},
+      {id:'aanbouw', naam:'Eigen geld aanbouw', emoji:'🧱', doel:70000, level:2},
+      {id:'inrichting1', naam:'Inrichting aanbouw', emoji:'🛋️', doel:12500, level:3},
+      {id:'voorhuis', naam:'Eigen geld voorhuis', emoji:'🏗️', doel:18000, level:4},
+      {id:'inrichting2', naam:'Inrichting voorhuis', emoji:'🌿', doel:12500, level:5},
+      {id:'beleggen', naam:'Beleggen', emoji:'📈', doel:50000, level:6}
+    ],
+    levels:[
+      {nr:1, naam:'Sleutel in handen', emoji:'🔑', omschrijving:'Huis gekocht, buffer gevuld en alles goed geregeld.', potje_id:'buffer'},
+      {nr:2, naam:'Fundament', emoji:'🧱', omschrijving:'Spaarpot voor de aanbouw vol, vergunning en offertes rond.', potje_id:'aanbouw'},
+      {nr:3, naam:'Aanbouw staat', emoji:'🏗️', omschrijving:'Aanbouw gebouwd, afgewerkt en ingericht.', potje_id:'inrichting1'},
+      {nr:4, naam:'Voorhuis', emoji:'🏠', omschrijving:'Spaarpot voorhuis vol en het nieuwe voorhuis gebouwd.', potje_id:'voorhuis'},
+      {nr:5, naam:'Thuis af', emoji:'🏡', omschrijving:'Het hele huis af en ingericht.', potje_id:'inrichting2'},
+      {nr:6, naam:'Vrijheid', emoji:'🌅', omschrijving:'Beleggen en minder werken.', potje_id:'beleggen'}
+    ],
+    stortingen:[
+      {id:uid(), datum:iso(15), wie:'Auke', potje_id:'buffer', bedrag:2500, notitie:'Eerste maand'},
+      {id:uid(), datum:iso(8), wie:'Cynthia', potje_id:'buffer', bedrag:1500, notitie:''},
+      {id:uid(), datum:iso(2), wie:'Auke', potje_id:'buffer', bedrag:1750, notitie:'Maandelijkse inleg'}
+    ],
+    taken:[
+      t('Taxatie van het huis laten doen', 50, 1, 'klaar', 'Cynthia', 9),
+      t('Hypotheekofferte 20 jaar vast aanvragen', 50, 1, 'klaar', 'Auke', 3),
+      t('Verklaring Erwin + schriftelijke bevestiging bank', 75, 1, 'geclaimd', 'Cynthia'),
+      t('Leningsovereenkomst Erwin bij de notaris', 75, 1),
+      t('Samenlevingscontract en testamenten', 75, 1),
+      t('AOV / broodfonds en overlijdensrisicoverzekering afsluiten', 50, 1, 'geclaimd', 'Auke'),
+      t('Architect kiezen', 50, 2), t('Vooroverleg gemeente Dordrecht', 50, 2),
+      t('Omgevingsvergunning aanbouw aanvragen', 100, 2), t('3 offertes casco opvragen', 75, 2),
+      t('Asbestinventarisatie + sloopmelding', 50, 2),
+      t('Oude aanbouw slopen', 100, 3), t('Casco aanbouw opgeleverd', 150, 3), t('Stucwerk en vloeren aanbouw', 100, 3), t('Keuken en badkamer plaatsen', 100, 3),
+      t('Vergunning nieuw voorhuis', 100, 4), t('Voorhuis slopen', 100, 4), t('Casco voorhuis opgeleverd', 150, 4),
+      t('Afwerking voorhuis', 100, 5), t('Tuin aanleggen', 75, 5),
+      t('Spullen verkopen op Marktplaats', 25, 0, 'klaar', 'Cynthia', 1), t('Energie- en verzekeringscontracten vergelijken', 25, 0)
+    ],
+    beloningen:[
+      {id:'uiteten', naam:'Samen uit eten', emoji:'🍝', type:'elke_bedrag', drempel:2500, uitleg:'Elke €2.500 die jullie samen sparen.'},
+      {id:'weekend', naam:'Weekendje weg', emoji:'🏕️', type:'elke_level', drempel:1, uitleg:'Bij elk nieuw huis-level.'},
+      {id:'film', naam:'Filmavond met alles erop en eraan', emoji:'🍿', type:'elke_streak', drempel:4, uitleg:'Elke 4 weken streak.'},
+      {id:'housewarming', naam:'Housewarming-feest', emoji:'🎉', type:'level', drempel:5, uitleg:'Als het hele huis af is.'}
+    ],
+    ingewisseld:[],
+    logboek:[
+      {datum:iso(15), wie:'Auke', actie:'storting', tekst:'Auke stortte €2500 in Noodbuffer'},
+      {datum:iso(9), wie:'Cynthia', actie:'klaar', tekst:'Cynthia vinkte af: Taxatie van het huis laten doen (+50 XP)'},
+      {datum:iso(8), wie:'Cynthia', actie:'storting', tekst:'Cynthia stortte €1500 in Noodbuffer'},
+      {datum:iso(3), wie:'Auke', actie:'klaar', tekst:'Auke vinkte af: Hypotheekofferte 20 jaar vast aanvragen (+50 XP)'},
+      {datum:iso(2), wie:'Auke', actie:'storting', tekst:'Auke stortte €1750 in Noodbuffer'},
+      {datum:iso(1), wie:'Cynthia', actie:'klaar', tekst:'Cynthia vinkte af: Spullen verkopen op Marktplaats (+25 XP)'}
+    ]
+  };
+}
+function demoLoad(){ try { return JSON.parse(localStorage.getItem(DEMO_KEY)) || demoSeed(); } catch(e){ return demoSeed(); } }
+function demoSave(s){ try { localStorage.setItem(DEMO_KEY, JSON.stringify(s)); } catch(e){} }
+function demoAction(action, p, who){
+  var s = demoLoad(), now = new Date().toISOString();
+  var log = function(a, txt){ s.logboek.push({datum:now, wie:who, actie:a, tekst:txt}); };
+  var task = function(id){ return s.taken.filter(function(t){ return t.id === id; })[0]; };
+  if (action === 'deposit') {
+    var pot = s.potjes.filter(function(x){ return x.id === p.potje_id; })[0];
+    s.stortingen.push({id:uid(), datum:now, wie:who, potje_id:p.potje_id, bedrag:Number(p.bedrag), notitie:p.notitie || ''});
+    log(p.bedrag > 0 ? 'storting' : 'opname', who + (p.bedrag > 0 ? ' stortte €' : ' haalde €') + Math.abs(p.bedrag) + (p.bedrag > 0 ? ' in ' : ' uit ') + (pot ? pot.naam : ''));
+  } else if (action === 'addTask') {
+    s.taken.push({id:uid(), titel:p.titel, xp:Number(p.xp), level:Number(p.level), status:'open', geclaimd_door:'', gemaakt_door:who, gemaakt_op:now, klaar_door:'', klaar_op:''});
+    log('taak', who + ' zette een nieuwe bounty klaar: ' + p.titel + ' (' + p.xp + ' XP)');
+  } else if (action === 'claimTask') { var a = task(p.id); a.status = 'geclaimd'; a.geclaimd_door = who; log('claim', who + ' claimde: ' + a.titel); }
+  else if (action === 'unclaimTask') { var b = task(p.id); b.status = 'open'; b.geclaimd_door = ''; log('vrijgeven', who + ' gaf vrij: ' + b.titel); }
+  else if (action === 'completeTask') { var c = task(p.id); c.status = 'klaar'; c.klaar_door = who; c.klaar_op = now; if (!c.geclaimd_door) c.geclaimd_door = who; log('klaar', who + ' vinkte af: ' + c.titel + ' (+' + c.xp + ' XP)'); }
+  else if (action === 'reopenTask') { var d = task(p.id); d.status = 'open'; d.klaar_door = ''; d.klaar_op = ''; d.geclaimd_door = ''; log('heropend', who + ' zette terug: ' + d.titel); }
+  else if (action === 'deleteTask') { var e = task(p.id); s.taken = s.taken.filter(function(t){ return t.id !== p.id; }); if (e) log('verwijderd', who + ' verwijderde: ' + e.titel); }
+  else if (action === 'redeem') { var r = s.beloningen.filter(function(x){ return x.id === p.id; })[0]; s.ingewisseld.push({id:uid(), beloning_id:p.id, datum:now, wie:who}); log('beloning', who + ' wisselde in: ' + r.emoji + ' ' + r.naam); }
+  demoSave(s);
+  return s;
+}
+
+// ---------------- API ----------------
+function api(action, payload){
+  if (cfg.demo) return new Promise(function(res){ setTimeout(function(){ res(action === 'state' ? demoLoad() : demoAction(action, payload || {}, cfg.who)); }, 120); });
+  return fetch(cfg.url, {method:'POST', body:JSON.stringify({code:cfg.code, who:cfg.who || '', action:action, payload:payload || {}})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){ if (!j.ok) throw new Error(j.error || 'Fout'); return j.state; });
+}
+
+// ---------------- Afgeleide spelwaarden ----------------
+function derive(S){
+  var set = S.instellingen || {};
+  var wd = num(set.weekdoel_stortingen, 1), wt = num(set.weekdoel_taken, 2);
+  var xp10 = num(set.xp_per_10_euro, 1), xpUp = num(set.xp_level_up, 500);
+  var spelers = String(set.spelers || 'Auke,Cynthia').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+  var potTot = {}; (S.potjes || []).forEach(function(p){ potTot[p.id] = 0; });
+  var total = 0;
+  (S.stortingen || []).forEach(function(s){ var b = num(s.bedrag); potTot[s.potje_id] = (potTot[s.potje_id] || 0) + b; total += b; });
+  var levels = (S.levels || []).slice().sort(function(a, b){ return num(a.nr) - num(b.nr); }).map(function(l){
+    var pot = (S.potjes || []).filter(function(p){ return p.id === l.potje_id; })[0];
+    var saved = pot ? Math.max(0, potTot[pot.id] || 0) : 0, goal = pot ? num(pot.doel) : 0;
+    var money = goal > 0 ? clamp(saved / goal) : 1;
+    var tasks = (S.taken || []).filter(function(t){ return num(t.level) === num(l.nr); });
+    var done = tasks.filter(function(t){ return t.status === 'klaar'; }).length;
+    var tp = tasks.length ? done / tasks.length : 1;
+    return {nr:num(l.nr), naam:l.naam, emoji:l.emoji, omschrijving:l.omschrijving, pot:pot, saved:saved, goal:goal, money:money, tasks:tasks.length, done:done, progress:tasks.length ? 0.7 * money + 0.3 * tp : money, complete:money >= 1 && tp >= 1};
+  });
+  var completed = 0; for (var i = 0; i < levels.length; i++) { if (levels[i].complete) completed++; else break; }
+  var current = levels[Math.min(completed, levels.length - 1)];
+  // XP
+  var xpBy = {}; spelers.forEach(function(n){ xpBy[n] = 0; });
+  (S.stortingen || []).forEach(function(s){ var b = num(s.bedrag); if (b > 0) xpBy[s.wie] = (xpBy[s.wie] || 0) + Math.floor(b / 10) * xp10; });
+  (S.taken || []).forEach(function(t){ if (t.status === 'klaar') xpBy[t.klaar_door] = (xpBy[t.klaar_door] || 0) + num(t.xp); });
+  var bonus = completed * xpUp;
+  var xp = bonus; Object.keys(xpBy).forEach(function(k){ xp += xpBy[k]; });
+  var need = function(L){ return 125 * L * (L + 1); };
+  var lvl = 0; while (need(lvl + 1) <= xp) lvl++;
+  // Weken & streak
+  var weeks = {};
+  var addW = function(d, k){ var w = weekKey(d); if (!w) return; weeks[w] = weeks[w] || {s:0, t:0}; weeks[w][k]++; };
+  (S.stortingen || []).forEach(function(s){ if (num(s.bedrag) > 0) addW(s.datum, 's'); });
+  (S.taken || []).forEach(function(t){ if (t.status === 'klaar' && t.klaar_op) addW(t.klaar_op, 't'); });
+  var ok = function(w){ var x = weeks[w]; return !!x && x.s >= wd && x.t >= wt; };
+  var now = new Date(), thisW = weekKey(now), cur = now, streak = 0;
+  if (!ok(thisW)) cur = prevWeek(now);
+  while (ok(weekKey(cur))) { streak++; cur = prevWeek(cur); }
+  var tw = weeks[thisW] || {s:0, t:0};
+  // Alle streak-runs (voor herhalende streak-beloningen)
+  var keys = Object.keys(weeks).map(Number).sort(), runsEarned = {};
+  var earliest = keys.length ? keys[0] : thisW, d = new Date(now), list = [];
+  for (var g = 0; g < 600; g++) { var k = weekKey(d); list.unshift(k); if (k <= earliest) break; d = prevWeek(d); }
+  var runs = []; var run = 0;
+  list.forEach(function(k){ if (ok(k)) run++; else { if (run) runs.push(run); run = 0; } }); if (run) runs.push(run);
+  // Beloningen
+  var red = {}; (S.ingewisseld || []).forEach(function(r){ red[r.beloning_id] = (red[r.beloning_id] || 0) + 1; });
+  var rewards = (S.beloningen || []).map(function(b){
+    var dr = Math.max(1, num(b.drempel, 1)), earned = 0, hint = '', prog = 0;
+    if (b.type === 'elke_bedrag') { earned = Math.floor(Math.max(0, total) / dr); var rest = dr - (Math.max(0, total) % dr); prog = 1 - rest / dr; hint = 'Nog ' + E(rest) + ' tot de volgende'; }
+    else if (b.type === 'bedrag') { earned = total >= dr ? 1 : 0; prog = clamp(total / dr); hint = earned ? 'Behaald' : 'Nog ' + E(dr - total); }
+    else if (b.type === 'elke_level') { earned = Math.floor(completed / dr); prog = current ? current.progress : 0; hint = 'Bij het volgende huis-level'; }
+    else if (b.type === 'level') { earned = completed >= dr ? 1 : 0; prog = clamp(completed / dr); hint = earned ? 'Behaald' : 'Bij huis-level ' + dr; }
+    else if (b.type === 'elke_streak') { runs.forEach(function(r){ earned += Math.floor(r / dr); }); prog = (streak % dr) / dr; hint = 'Nog ' + (dr - streak % dr) + ' week streak'; }
+    var once = b.type === 'bedrag' || b.type === 'level';
+    var avail = Math.max(0, earned - (red[b.id] || 0));
+    return {b:b, earned:earned, redeemed:red[b.id] || 0, avail:avail, hint:once && (red[b.id] || 0) >= 1 ? 'Ingewisseld' : hint, prog:prog};
+  });
+  var readyCount = rewards.reduce(function(a, r){ return a + r.avail; }, 0);
+  return {spelers:spelers, potTot:potTot, total:total, levels:levels, completed:completed, current:current, xpBy:xpBy, bonus:bonus, xp:xp, lvl:lvl, lvlFrom:need(lvl), lvlTo:need(lvl + 1), streak:streak, tw:tw, wd:wd, wt:wt, rewards:rewards, readyCount:readyCount};
+}
+
+// ---------------- Toestand van de app ----------------
+var state = null, D = null, tab = 'home', taskFilter = 'open', online = true, busy = false, lastSync = null;
+var root = document.getElementById('root');
+
+function setState(S, celebrate){
+  var prev = D;
+  state = S; D = derive(S); lastSync = new Date(); online = true;
+  render();
+  try {
+    var seen = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}');
+    if (seen.level !== undefined && D.completed > seen.level) levelUp(D.levels[D.completed - 1]);
+    else if (seen.ready !== undefined && D.readyCount > seen.ready) { confetti(120); toast('🎁 Nieuwe beloning vrijgespeeld!'); }
+    else if (prev && celebrate) confetti(celebrate);
+    localStorage.setItem(SEEN_KEY, JSON.stringify({level:D.completed, ready:D.readyCount}));
+  } catch(e){}
+}
+function refresh(){
+  if (!cfg.who || (!cfg.demo && !cfg.url)) return;
+  api('state').then(function(S){ setState(S); }).catch(function(){ online = false; render(); });
+}
+function act(action, payload, msg, celebrate){
+  if (busy) return; busy = true;
+  api(action, payload).then(function(S){ busy = false; setState(S, celebrate); if (msg) toast(msg); })
+    .catch(function(err){ busy = false; toast('⚠️ ' + (err.message || 'Geen verbinding')); online = false; render(); });
+}
+
+// ---------------- Weergave ----------------
+function render(){
+  if (!cfg.demo && (!cfg.url || !cfg.code)) return renderWelcome();
+  if (!cfg.who) return renderWho();
+  if (!D) { root.innerHTML = '<div class="app"><div class="empty">Laden…</div></div>'; return; }
+  var html = '<div class="app">' + topBar() + ({home:homeView, potjes:potjesView, taken:takenView, loot:lootView, log:logView}[tab])() + '</div>' + navBar();
+  root.innerHTML = html;
+}
+
+function topBar(){
+  var st = cfg.demo ? '<span class="sync"><i class="dot demo"></i>Demo</span>' : online ? '<span class="sync"><i class="dot"></i>Live</span>' : '<span class="sync"><i class="dot off"></i>Offline</span>';
+  var titles = {home:'HuisQuest', potjes:'Spaarpotjes', taken:'Bounties', loot:'Beloningen', log:'Logboek'};
+  return '<div class="top"><div><h1>' + titles[tab] + '</h1><div class="sub">Hoi ' + esc(cfg.who) + ' · ' + st + '</div></div><button class="iconbtn" data-a="settings" aria-label="Instellingen">⚙️</button></div>';
+}
+
+function navBar(){
+  var items = [['home','🏠','Home'],['potjes','💰','Potjes'],['taken','🎯','Bounties'],['loot','🎁','Loot'],['log','📜','Logboek']];
+  return '<nav class="nav"><div class="in">' + items.map(function(it){
+    var badge = it[0] === 'loot' && D && D.readyCount ? '<span class="badge">' + D.readyCount + '</span>' : '';
+    return '<button class="' + (tab === it[0] ? 'on' : '') + '" data-tab="' + it[0] + '"><b>' + it[1] + '</b>' + it[2] + badge + '</button>';
+  }).join('') + '</div></nav>';
+}
+
+function homeView(){
+  var c = D.current, allDone = D.completed >= D.levels.length;
+  var houseLv = allDone ? D.levels.length : D.completed + 1;
+  var restMoney = c && c.pot ? Math.max(0, c.goal - c.saved) : 0, restTasks = c ? c.tasks - c.done : 0;
+  var todo = [];
+  if (restMoney > 0) todo.push('nog ' + E(restMoney) + ' in ' + esc(c.pot.naam));
+  if (restTasks > 0) todo.push(restTasks + (restTasks === 1 ? ' taak' : ' taken'));
+  var house = '<div class="card"><div class="label">Huis-level ' + houseLv + ' van ' + D.levels.length + '</div>' +
+    '<div class="house" style="margin-top:10px"><div class="emoji">' + (c ? c.emoji : '🏡') + '</div><div style="flex:1;min-width:0"><div style="font-size:21px;font-weight:800">' + esc(c ? c.naam : 'Klaar!') + '</div><div class="muted small">' + esc(c ? c.omschrijving : '') + '</div></div></div>' +
+    '<div class="bar"><i style="width:' + Math.round((allDone ? 1 : c.progress) * 100) + '%"></i></div>' +
+    '<div class="small muted">' + (allDone ? 'Alle levels gehaald 🎉' : Math.round(c.progress * 100) + '% · ' + (todo.length ? todo.join(' en ') + ' tot level-up' : 'bijna!')) + '</div>' +
+    '<div class="lvdots">' + D.levels.map(function(l, i){ return '<span class="' + (i < D.completed ? 'done' : i === D.completed ? 'now' : '') + '"></span>'; }).join('') + '</div></div>';
+  var lvPct = (D.xp - D.lvlFrom) / Math.max(1, D.lvlTo - D.lvlFrom);
+  var xpCard = '<div class="card"><div class="label">Samen-level</div><div class="big">Lv ' + D.lvl + '</div><div class="bar blue thin"><i style="width:' + Math.round(lvPct * 100) + '%"></i></div><div class="small muted">' + (D.lvlTo - D.xp) + ' XP tot Lv ' + (D.lvl + 1) + '</div></div>';
+  var sOk = D.tw.s >= D.wd, tOk = D.tw.t >= D.wt;
+  var streakCard = '<div class="card"><div class="label">Co-op streak</div><div class="big">🔥 ' + D.streak + '</div><div class="small muted" style="margin-top:6px">Deze week:<br>' + (sOk ? '✅' : '⬜') + ' ' + Math.min(D.tw.s, D.wd) + '/' + D.wd + ' storting<br>' + (tOk ? '✅' : '⬜') + ' ' + Math.min(D.tw.t, D.wt) + '/' + D.wt + ' taken</div></div>';
+  var colors = ['var(--accent)', 'var(--blue)', 'var(--green)', 'var(--gold)'];
+  var names = Object.keys(D.xpBy).filter(function(n){ return D.spelers.indexOf(n) >= 0; });
+  var tot = names.reduce(function(a, n){ return a + D.xpBy[n]; }, 0) || 1;
+  var split = '<div class="card"><div class="label">Wie deed wat</div><div class="split">' + names.map(function(n, i){ return '<i style="width:' + (D.xpBy[n] / tot * 100) + '%;background:' + colors[i % 4] + '"></i>'; }).join('') + '</div><div class="small muted">' + names.map(function(n, i){ return '<span style="color:' + colors[i % 4] + '">●</span> ' + esc(n) + ' ' + D.xpBy[n] + ' XP'; }).join(' · ') + (D.bonus ? ' · 🏠 ' + D.bonus + ' XP bonus' : '') + '</div></div>';
+  var loot = D.readyCount ? '<div class="card" data-tab="loot" style="background:linear-gradient(135deg,#3a2a10,#4a1f30);cursor:pointer"><b>🎁 ' + D.readyCount + (D.readyCount === 1 ? ' beloning staat' : ' beloningen staan') + ' klaar</b><div class="small muted">Tik om in te wisselen</div></div>' : '';
+  var acts = '<div class="actions"><button class="btn primary" data-a="deposit">💶 Storting</button><button class="btn" data-a="addtask">🎯 Bounty</button></div>';
+  var feed = (state.logboek || []).slice(-5).reverse();
+  var log = '<div class="card"><div class="label">Laatste activiteit</div><div class="list">' + (feed.length ? feed.map(logItem).join('') : '<div class="empty">Nog niets gebeurd</div>') + '</div></div>';
+  return house + loot + acts + '<div class="row">' + xpCard + streakCard + '</div>' + split + '<div class="card"><div class="label">Totaal gespaard</div><div class="big" style="color:var(--green)">' + E(D.total) + '</div></div>' + log;
+}
+
+function logItem(l){
+  var ic = {storting:'💶', opname:'↩️', klaar:'✅', taak:'🎯', claim:'🙋', beloning:'🎁', setup:'⚙️', vrijgeven:'↪️', heropend:'↩️', verwijderd:'🗑️'}[l.actie] || '•';
+  return '<div class="item"><div class="ic">' + ic + '</div><div class="grow"><div class="small">' + esc(l.tekst) + '</div></div><div class="small muted">' + ago(l.datum) + '</div></div>';
+}
+
+function potjesView(){
+  var pots = (state.potjes || []).slice().sort(function(a, b){ return num(a.level) - num(b.level); });
+  return '<div class="card"><div class="label">Totaal gespaard</div><div class="big" style="color:var(--green)">' + E(D.total) + '</div></div>' +
+    '<button class="btn primary" data-a="deposit" style="width:100%;margin-bottom:12px">💶 Storting toevoegen</button>' +
+    pots.map(function(p){
+      var saved = D.potTot[p.id] || 0, goal = num(p.doel), pct = goal ? clamp(saved / goal) : 0;
+      return '<div class="card"><div class="item" style="padding:0;border:0"><div class="ic">' + esc(p.emoji) + '</div><div class="grow"><div class="t">' + esc(p.naam) + '</div><div class="small muted">' + E(saved) + ' van ' + E(goal) + '</div></div>' + (pct >= 1 ? '<span class="pill green">Vol ✓</span>' : '<button class="btn small" data-a="deposit" data-pot="' + esc(p.id) + '">+ Storten</button>') + '</div>' +
+        '<div class="bar green"><i style="width:' + Math.round(pct * 100) + '%"></i></div><div class="small muted">' + Math.round(pct * 100) + '% · huis-level ' + esc(p.level) + '</div></div>';
+    }).join('');
+}
+
+function takenView(){
+  var f = taskFilter;
+  var tasks = (state.taken || []).filter(function(t){ return f === 'open' ? t.status === 'open' : f === 'bezig' ? t.status === 'geclaimd' : t.status === 'klaar'; });
+  var counts = {open:0, bezig:0, klaar:0}; (state.taken || []).forEach(function(t){ counts[t.status === 'geclaimd' ? 'bezig' : t.status === 'klaar' ? 'klaar' : 'open']++; });
+  var chips = '<div class="chips">' + [['open','Open'],['bezig','Bezig'],['klaar','Klaar']].map(function(c){ return '<button class="chip ' + (f === c[0] ? 'on' : '') + '" data-filter="' + c[0] + '">' + c[1] + ' ' + counts[c[0]] + '</button>'; }).join('') + '</div>';
+  var lvName = {0:'Altijd'}; (state.levels || []).forEach(function(l){ lvName[num(l.nr)] = l.emoji + ' ' + l.naam; });
+  var groups = {}; tasks.forEach(function(t){ var k = num(t.level); (groups[k] = groups[k] || []).push(t); });
+  var order = Object.keys(groups).map(Number).sort(function(a, b){ return (a || 99) - (b || 99); });
+  if (f === 'klaar') tasks.sort(function(a, b){ return String(b.klaar_op).localeCompare(String(a.klaar_op)); });
+  var body = !tasks.length ? '<div class="empty">' + (f === 'open' ? 'Geen open bounties. Zet er een klaar!' : f === 'bezig' ? 'Niemand is nu met iets bezig.' : 'Nog niets afgevinkt.') + '</div>' :
+    order.map(function(k){ return '<div class="section">' + esc(lvName[k] || ('Level ' + k)) + '</div>' + groups[k].map(taskCard).join(''); }).join('');
+  return '<button class="btn primary" data-a="addtask" style="width:100%;margin-bottom:12px">🎯 Nieuwe bounty</button>' + chips + body;
+}
+
+function taskCard(t){
+  var mine = t.geclaimd_door === cfg.who, done = t.status === 'klaar';
+  var meta = '<span class="pill xp">+' + num(t.xp) + ' XP</span>' + (t.status === 'geclaimd' ? '<span class="pill blue">🙋 ' + esc(t.geclaimd_door) + '</span>' : '') + (done ? '<span class="pill green">✓ ' + esc(t.klaar_door) + ' · ' + ago(t.klaar_op) + '</span>' : '');
+  var btns = done ? '<button class="btn small" data-a="reopen" data-id="' + esc(t.id) + '">Terugzetten</button>' :
+    (t.status === 'open' ? '<button class="btn small" data-a="claim" data-id="' + esc(t.id) + '">🙋 Ik pak hem</button>' : mine ? '<button class="btn small" data-a="unclaim" data-id="' + esc(t.id) + '">Vrijgeven</button>' : '') +
+    '<button class="btn small" data-a="del" data-id="' + esc(t.id) + '">🗑️</button>';
+  return '<div class="task ' + (done ? 'done' : '') + '"><button class="check" data-a="' + (done ? 'reopen' : 'complete') + '" data-id="' + esc(t.id) + '" aria-label="Afvinken">' + (done ? '✓' : '') + '</button><div class="grow" style="flex:1;min-width:0"><div class="t">' + esc(t.titel) + '</div><div class="meta">' + meta + '</div><div class="ta">' + btns + '</div></div></div>';
+}
+
+function lootView(){
+  var hist = (state.ingewisseld || []).slice().reverse();
+  var bName = {}; (state.beloningen || []).forEach(function(b){ bName[b.id] = b.emoji + ' ' + b.naam; });
+  return '<div class="muted small" style="margin:-4px 0 12px">Beloningen die jullie samen vrijspelen. Pas ze aan in de Google Sheet (tab Beloningen).</div>' +
+    D.rewards.map(function(r){
+      return '<div class="card"><div class="loot ' + (r.avail ? 'ready' : '') + '"><div class="em">' + esc(r.b.emoji) + '</div><div style="flex:1;min-width:0"><div class="t" style="font-weight:750">' + esc(r.b.naam) + '</div><div class="small muted">' + esc(r.b.uitleg) + '</div>' +
+        (r.avail ? '' : '<div class="bar thin"><i style="width:' + Math.round(r.prog * 100) + '%"></i></div><div class="small muted">' + esc(r.hint) + '</div>') +
+        '</div>' + (r.avail ? '<span class="pill gold">' + r.avail + '×</span>' : '') + '</div>' +
+        (r.avail ? '<button class="btn green" style="width:100%;margin-top:12px" data-a="redeem" data-id="' + esc(r.b.id) + '">Inwisselen 🎉</button>' : '') +
+        (r.redeemed ? '<div class="small muted" style="margin-top:8px">Al ' + r.redeemed + '× ingewisseld</div>' : '') + '</div>';
+    }).join('') +
+    (hist.length ? '<div class="section">Ingewisseld</div><div class="card list">' + hist.map(function(h){ return '<div class="item"><div class="ic">🎁</div><div class="grow"><div class="small">' + esc(bName[h.beloning_id] || h.beloning_id) + '</div><div class="small muted">door ' + esc(h.wie) + '</div></div><div class="small muted">' + ago(h.datum) + '</div></div>'; }).join('') + '</div>' : '');
+}
+
+function logView(){
+  var feed = (state.logboek || []).slice().reverse();
+  return '<div class="card list">' + (feed.length ? feed.map(logItem).join('') : '<div class="empty">Nog niets gebeurd</div>') + '</div>';
+}
+
+function renderWelcome(){
+  root.innerHTML = '<div class="app"><div class="welcome"><div class="logo">🏡</div><h1>HuisQuest</h1><p>Samen sparen en verbouwen, als een game.</p>' +
+    '<div class="card"><div class="field"><label>Script-URL (eindigt op /exec)</label><input id="f-url" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocomplete="off"></div>' +
+    '<div class="field"><label>Geheime code (tab Instellingen in de sheet)</label><input id="f-code" placeholder="bijv. K7QX2MPA" autocapitalize="characters" autocomplete="off"></div>' +
+    '<button class="btn primary" style="width:100%" data-a="connect">Koppelen</button></div>' +
+    '<button class="btn" data-a="demo">Eerst de demo bekijken</button>' +
+    '<p class="small">Kreeg je een koppellink van je partner? Open die link, dan gaat dit vanzelf.</p></div></div>';
+}
+
+function renderWho(){
+  var names = D ? D.spelers : ['Auke', 'Cynthia'];
+  var em = ['🧑‍🔧', '👩‍🎨', '🙂', '😀'];
+  root.innerHTML = '<div class="app"><div class="welcome"><div class="logo">👋</div><h1>Wie ben jij?</h1><p>Dan weet de app wie wat doet.</p><div class="who">' +
+    names.map(function(n, i){ return '<button data-who="' + esc(n) + '"><span>' + em[i % 4] + '</span>' + esc(n) + '</button>'; }).join('') + '</div></div></div>';
+}
+
+// ---------------- Formulieren (bottom sheets) ----------------
+function sheet(html){
+  closeSheet();
+  var bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
+  bg.innerHTML = '<div class="sheet"><div class="grab"></div>' + html + '</div>';
+  bg.addEventListener('click', function(e){ if (e.target === bg) closeSheet(); });
+  document.body.appendChild(bg);
+  return bg;
+}
+function closeSheet(){ var s = document.getElementById('sheet'); if (s) s.remove(); }
+
+function depositSheet(potId){
+  var pots = (state.potjes || []).slice().sort(function(a, b){ return num(a.level) - num(b.level); });
+  var def = potId || (D.current && D.current.pot ? D.current.pot.id : pots[0] && pots[0].id);
+  var bg = sheet('<h2>💶 Storting</h2><div class="seg" id="d-sign"><button class="on" data-v="1">Storten</button><button data-v="-1">Opnemen</button></div>' +
+    '<div class="field" style="margin-top:12px"><label>Bedrag</label><input id="d-amt" type="number" inputmode="decimal" placeholder="€ 0"><div class="amounts">' + [50, 100, 250, 500, 1000].map(function(a){ return '<button data-amt="' + a + '">€' + a + '</button>'; }).join('') + '</div></div>' +
+    '<div class="field"><label>Potje</label><select id="d-pot">' + pots.map(function(p){ return '<option value="' + esc(p.id) + '"' + (p.id === def ? ' selected' : '') + '>' + esc(p.emoji + ' ' + p.naam) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="field"><label>Notitie (optioneel)</label><input id="d-note" placeholder="bijv. maandelijkse inleg"></div>' +
+    '<button class="btn primary" style="width:100%" id="d-go">Opslaan</button>');
+  var sign = 1;
+  bg.querySelectorAll('#d-sign button').forEach(function(b){ b.onclick = function(){ sign = Number(b.dataset.v); bg.querySelectorAll('#d-sign button').forEach(function(x){ x.classList.toggle('on', x === b); }); }; });
+  bg.querySelectorAll('[data-amt]').forEach(function(b){ b.onclick = function(){ bg.querySelector('#d-amt').value = b.dataset.amt; }; });
+  bg.querySelector('#d-go').onclick = function(){
+    var a = Math.abs(Number(String(bg.querySelector('#d-amt').value).replace(',', '.')));
+    if (!a) return toast('Vul een bedrag in');
+    closeSheet();
+    act('deposit', {bedrag:sign * a, potje_id:bg.querySelector('#d-pot').value, notitie:bg.querySelector('#d-note').value}, sign > 0 ? '💶 ' + E(a) + ' gestort · +' + Math.floor(a / 10) * num(state.instellingen.xp_per_10_euro, 1) + ' XP' : '↩️ ' + E(a) + ' opgenomen', sign > 0 ? 90 : 0);
+  };
+  setTimeout(function(){ bg.querySelector('#d-amt').focus(); }, 250);
+}
+
+function taskSheet(){
+  var lv = (state.levels || []).slice().sort(function(a, b){ return num(a.nr) - num(b.nr); });
+  var cur = D.current ? D.current.nr : 0;
+  var bg = sheet('<h2>🎯 Nieuwe bounty</h2><div class="field"><label>Wat moet er gebeuren?</label><input id="t-title" placeholder="bijv. offertes kozijnen opvragen"></div>' +
+    '<div class="field"><label>Beloning</label><div class="seg" id="t-xp">' + [10, 25, 50, 100].map(function(x, i){ return '<button data-v="' + x + '" class="' + (i === 1 ? 'on' : '') + '">' + x + ' XP</button>'; }).join('') + '</div></div>' +
+    '<div class="field"><label>Hoort bij</label><select id="t-lv"><option value="0">Altijd (los klusje)</option>' + lv.map(function(l){ return '<option value="' + num(l.nr) + '"' + (num(l.nr) === cur ? ' selected' : '') + '>' + esc(l.emoji + ' Level ' + l.nr + ': ' + l.naam) + '</option>'; }).join('') + '</select></div>' +
+    '<button class="btn primary" style="width:100%" id="t-go">Klaarzetten</button>');
+  var xp = 25;
+  bg.querySelectorAll('#t-xp button').forEach(function(b){ b.onclick = function(){ xp = Number(b.dataset.v); bg.querySelectorAll('#t-xp button').forEach(function(x){ x.classList.toggle('on', x === b); }); }; });
+  bg.querySelector('#t-go').onclick = function(){
+    var title = bg.querySelector('#t-title').value.trim();
+    if (!title) return toast('Geef de bounty een naam');
+    closeSheet(); tab = 'taken'; taskFilter = 'open';
+    act('addTask', {titel:title, xp:xp, level:Number(bg.querySelector('#t-lv').value)}, '🎯 Bounty klaargezet');
+  };
+  setTimeout(function(){ bg.querySelector('#t-title').focus(); }, 250);
+}
+
+function settingsSheet(){
+  var link = cfg.demo ? '' : location.origin + location.pathname + '#setup=' + encodeURIComponent(cfg.url) + '&code=' + encodeURIComponent(cfg.code);
+  var bg = sheet('<h2>⚙️ Instellingen</h2>' +
+    '<div class="field"><label>Jij bent</label><div class="seg" id="s-who">' + D.spelers.map(function(n){ return '<button data-v="' + esc(n) + '" class="' + (n === cfg.who ? 'on' : '') + '">' + esc(n) + '</button>'; }).join('') + '</div></div>' +
+    (cfg.demo ? '<div class="card" style="background:var(--card2)"><b>Je bekijkt de demo.</b><div class="small muted">Gegevens staan alleen op dit toestel. Koppel de Google Sheet om samen te spelen.</div></div><button class="btn primary" style="width:100%;margin-bottom:10px" data-a="leave">Koppelen met Google Sheet</button><button class="btn" style="width:100%" data-a="resetdemo">Demo opnieuw beginnen</button>' :
+      '<div class="field"><label>Koppellink voor je partner</label><input readonly value="' + esc(link) + '" id="s-link"></div><button class="btn primary" style="width:100%;margin-bottom:10px" data-a="share">📤 Koppellink delen</button>' +
+      '<div class="small muted" style="margin-bottom:12px">Laatst bijgewerkt: ' + (lastSync ? lastSync.toLocaleTimeString('nl-NL', {hour:'2-digit', minute:'2-digit'}) : '–') + '</div><button class="btn" style="width:100%" data-a="leave">Ontkoppelen</button>'));
+  bg.querySelectorAll('#s-who button').forEach(function(b){ b.onclick = function(){ cfg.who = b.dataset.v; saveCfg(cfg); closeSheet(); render(); toast('Je bent nu ' + cfg.who); }; });
+}
+
+// ---------------- Feedback: toast, confetti, level-up ----------------
+function toast(msg){
+  var old = document.querySelector('.toast'); if (old) old.remove();
+  var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(function(){ t.remove(); }, 2600);
+}
+var cv = document.getElementById('confetti'), cx = cv.getContext('2d'), parts = [], anim = null;
+function confetti(n){
+  if (!n) return;
+  cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+  var cols = ['#ff8a3d', '#ff4f8b', '#3ddc97', '#5aa9ff', '#ffd166', '#ffffff'];
+  for (var i = 0; i < n; i++) parts.push({x:innerWidth / 2 + (Math.random() - .5) * 80, y:innerHeight * .35, vx:(Math.random() - .5) * 14, vy:-Math.random() * 14 - 4, s:Math.random() * 7 + 4, r:Math.random() * 6, vr:(Math.random() - .5) * .3, c:cols[i % cols.length], life:0});
+  if (!anim) loop();
+  if (navigator.vibrate) try { navigator.vibrate(30); } catch(e){}
+}
+function loop(){
+  cx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  cx.clearRect(0, 0, innerWidth, innerHeight);
+  parts = parts.filter(function(p){ return p.life < 160 && p.y < innerHeight + 20; });
+  parts.forEach(function(p){ p.life++; p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.globalAlpha = Math.max(0, 1 - p.life / 160); cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cx.restore(); });
+  anim = parts.length ? requestAnimationFrame(loop) : (cx.clearRect(0, 0, innerWidth, innerHeight), null);
+}
+function levelUp(l){
+  confetti(220); setTimeout(function(){ confetti(160); }, 500);
+  var o = document.createElement('div'); o.className = 'overlay';
+  o.innerHTML = '<div class="box"><div class="em">' + esc(l ? l.emoji : '🏡') + '</div><h2>LEVEL UP!</h2><div style="font-size:20px;font-weight:700">' + esc(l ? l.naam : '') + '</div><div class="muted" style="margin:8px 0 22px">+' + num(state.instellingen.xp_level_up, 500) + ' XP voor jullie samen</div><button class="btn primary">Yes! 🎉</button></div>';
+  o.onclick = function(){ o.remove(); };
+  document.body.appendChild(o);
+}
+
+// ---------------- Klikken ----------------
+document.addEventListener('click', function(e){
+  var el = e.target.closest('[data-tab],[data-a],[data-who],[data-filter]'); if (!el) return;
+  if (el.dataset.tab) { tab = el.dataset.tab; render(); scrollTo(0, 0); return; }
+  if (el.dataset.filter) { taskFilter = el.dataset.filter; render(); return; }
+  if (el.dataset.who) { cfg.who = el.dataset.who; saveCfg(cfg); render(); refresh(); return; }
+  var a = el.dataset.a, id = el.dataset.id;
+  if (a === 'connect') {
+    var url = document.getElementById('f-url').value.trim(), code = document.getElementById('f-code').value.trim();
+    if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(url)) return toast('Plak de Script-URL die eindigt op /exec');
+    if (!code) return toast('Vul de geheime code in');
+    cfg = {url:url, code:code, demo:false}; saveCfg(cfg);
+    root.innerHTML = '<div class="app"><div class="empty">Verbinden…</div></div>';
+    api('state').then(function(S){ state = S; D = derive(S); render(); }).catch(function(err){ toast('⚠️ ' + err.message); cfg = {}; saveCfg(cfg); render(); });
+  }
+  else if (a === 'demo') { cfg = {demo:true}; saveCfg(cfg); api('state').then(function(S){ state = S; D = derive(S); render(); }); }
+  else if (a === 'settings') settingsSheet();
+  else if (a === 'leave') { closeSheet(); cfg = {}; saveCfg(cfg); state = D = null; try { localStorage.removeItem(SEEN_KEY); } catch(x){} render(); }
+  else if (a === 'resetdemo') { closeSheet(); demoSave(demoSeed()); try { localStorage.removeItem(SEEN_KEY); } catch(x){} refresh(); toast('Demo opnieuw begonnen'); }
+  else if (a === 'share') {
+    var link = document.getElementById('s-link').value;
+    if (navigator.share) navigator.share({title:'HuisQuest', text:'Open deze link om mee te doen met HuisQuest', url:link}).catch(function(){});
+    else if (navigator.clipboard) navigator.clipboard.writeText(link).then(function(){ toast('Link gekopieerd'); });
+  }
+  else if (a === 'deposit') depositSheet(el.dataset.pot);
+  else if (a === 'addtask') taskSheet();
+  else if (a === 'claim') act('claimTask', {id:id}, '🙋 Bounty is van jou');
+  else if (a === 'unclaim') act('unclaimTask', {id:id}, 'Bounty vrijgegeven');
+  else if (a === 'complete') { var t = (state.taken || []).filter(function(x){ return x.id === id; })[0]; act('completeTask', {id:id}, '✅ +' + (t ? num(t.xp) : 0) + ' XP', 110); }
+  else if (a === 'reopen') act('reopenTask', {id:id}, 'Teruggezet');
+  else if (a === 'del') { if (confirm('Deze bounty verwijderen?')) act('deleteTask', {id:id}, 'Verwijderd'); }
+  else if (a === 'redeem') { var r = (state.beloningen || []).filter(function(x){ return x.id === id; })[0]; act('redeem', {id:id}, '🎉 Geniet ervan: ' + (r ? r.naam : ''), 200); }
+});
+
+// ---------------- Start ----------------
+render();
+if (cfg.demo || (cfg.url && cfg.code)) api('state').then(function(S){ state = S; D = derive(S); try { localStorage.setItem(SEEN_KEY, JSON.stringify({level:D.completed, ready:D.readyCount})); } catch(e){} render(); }).catch(function(){ online = false; render(); });
+setInterval(function(){ if (document.visibilityState === 'visible') refresh(); }, 20000);
+document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') refresh(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function(){});
+})();
+</script>
+</body>
+</html>
