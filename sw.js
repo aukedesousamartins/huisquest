@@ -1,6 +1,6 @@
 // HuisQuest service worker: bewaart de app zelf, zodat hij snel opent.
 // De gegevens komen altijd live uit de Google Sheet.
-var CACHE = 'huisquest-v2';
+var CACHE = 'huisquest-v3';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {

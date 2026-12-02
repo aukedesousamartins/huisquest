@@ -168,6 +168,24 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:70}
 .prev .r .d{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crown{font-size:14px}
 a{color:var(--blue)}
+/* Onderhoud */
+.note{background:var(--card2);border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0;line-height:1.45}
+.months{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.months button{padding:10px 0;border-radius:10px;background:var(--card2);font-weight:700;font-size:13px;color:var(--muted)}
+.months button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat3 .metric .v{font-size:26px}
+.sub{position:sticky;top:0;z-index:15;background:var(--bg);padding:calc(var(--safe-t) + 4px) 0 10px;margin:-4px 0 2px}
+.sub .seg button{font-size:13px;padding:9px 4px}
+.bin{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border-radius:10px;padding:6px 10px;font-weight:700;font-size:14px;margin:8px 6px 0 0}
+.afv{background:linear-gradient(135deg,#14261f,#1b2230)}
+.dayrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.dayrow:last-child{border-bottom:0}
+.dayrow .dd{width:46px;text-align:center;flex-shrink:0;line-height:1.1}
+.dayrow .dd b{display:block;font-size:20px}
+.mhead{font-size:12px;color:var(--muted);font-weight:750;margin:12px 0 2px;text-transform:uppercase;letter-spacing:.5px}
+.list button.item{background:none;border-bottom:1px solid var(--line);border-radius:0}
+.chips .pill{font-size:11px}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes up{from{transform:translateY(100%)}to{transform:none}}
 @keyframes drop{from{transform:translate(-50%,20px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
@@ -182,7 +200,7 @@ a{color:var(--blue)}
 'use strict';
 
 // ================= Config & opslag =================
-var CFG_KEY = 'hq_cfg_v1', DEMO_KEY = 'hq_demo_v2', SEEN_KEY = 'hq_seen_v2', LOCAL_KEY = 'hq_local_v2';
+var CFG_KEY = 'hq_cfg_v1', DEMO_KEY = 'hq_demo_v3', SEEN_KEY = 'hq_seen_v2', LOCAL_KEY = 'hq_local_v2';
 function loadJ(k, d){ try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e){ return d; } }
 function saveJ(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 var cfg = loadJ(CFG_KEY, {});
@@ -253,6 +271,203 @@ var PRIZES = [
 var REDEN = {gepland:['Gepland','green'], noodgeval:['Noodgeval','gold'], impuls:['Impuls','red']};
 var KLEUR = {groen:['#3ddc97','Nodig of goed'], oranje:['#ffd166','Leuk, maar kan minder'], rood:['#ff6b6b','Onnodig']};
 var ELKE = {1:'elke week', 2:'om de week', 4:'elke 4 weken'};
+
+// ================= Onderhoud: kern (planning en datums) =================
+// <oh-core>
+var OCATS = [
+  ['Verwarming','🔥','Verwarming & water'], ['Veiligheid','🧯','Veiligheid'], ['Binnen','🏠','Binnen & apparaten'],
+  ['Buiten','🌧️','Buiten & dak'], ['Kozijnen','🪟','Kozijnen & schilderwerk'], ['Tuin','🌳','Tuin & snoeien'],
+  ['Huishouden','🧽','Huishouden (groot)'], ['Papierwerk','📄','Papierwerk & contracten'], ['Klussen','🧰','Klussen & ideeën']
+];
+function ocat(id){ for (var i = 0; i < OCATS.length; i++) if (OCATS[i][0].toLowerCase() === String(id || '').toLowerCase()) return {id:OCATS[i][0], em:OCATS[i][1], naam:OCATS[i][2]}; return {id:'Klussen', em:'🧰', naam:'Klussen & ideeën'}; }
+var MKORT = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+var DAGK = ['zo','ma','di','wo','do','vr','za'];
+
+// [id, titel, categorie, elke, eenheid, maanden, wie (A/C/S), punten, actief, belangrijk, notitie, benodigdheden, startmaand]
+var OTPL = [
+  ['o01','Radiatoren ontluchten','Verwarming',1,'seizoen','10','A',10,1,0,'Begin bij de laagste radiator. Draai het ventiel open tot er water komt, dan weer dicht. Check daarna de waterdruk van de ketel.','Ontluchtsleutel, doek, bakje'],
+  ['o02','Waterdruk CV-ketel checken','Verwarming',1,'maand','','A',5,1,0,'Moet tussen 1,5 en 2 bar staan. Onder de 1 bar: bijvullen.',''],
+  ['o03','CV-ketel onderhoud laten doen','Verwarming',1,'seizoen','9','S',20,1,1,'Plan de afspraak in augustus, vóór het stookseizoen. Noteer bij het afvinken wat de monteur zei.',''],
+  ['o04','Thermostaat: batterijen en schema checken','Verwarming',1,'seizoen','10','A',5,1,0,'',''],
+  ['o05','Hoofdkraan dicht- en weer opendraaien','Verwarming',1,'seizoen','4','A',5,1,0,'Zo zit hij niet vast als het een keer moet. Weten jullie allebei waar hij zit?',''],
+  ['o06','Kranen en douchekop ontkalken','Verwarming',3,'maand','','C',5,1,0,'Een uurtje laten weken in azijn of citroenzuur.','Schoonmaakazijn'],
+  ['o07','Meterstanden noteren','Verwarming',1,'maand','','C',5,1,0,'Gas, stroom en water. Zet de standen in de notitie als je afvinkt.',''],
+  ['o08','Afvoeren doorspoelen','Verwarming',3,'maand','','C',5,1,0,'Een ketel heet water met soda door gootsteen, douche en wastafel.','Soda'],
+  ['o09','Vloerverwarming: verdeler en pomp checken','Verwarming',1,'seizoen','10','A',10,0,0,'Lucht in de verdeler? Draait de pomp? Zijn alle groepen warm?',''],
+  ['o10','Warmtepomp of airco: filters schoonmaken','Verwarming',3,'maand','','A',10,0,0,'',''],
+  ['o11','Boiler ontkalken','Verwarming',1,'seizoen','3','A',10,0,0,'',''],
+  ['o20','Rookmelders testen','Veiligheid',1,'maand','','C',5,1,1,'Druk op de testknop van elke melder.',''],
+  ['o21','CO-melder testen','Veiligheid',1,'maand','','C',5,1,1,'',''],
+  ['o22','Aardlekschakelaar testen','Veiligheid',6,'maand','','A',5,1,0,'Druk op de testknop in de groepenkast. Alles valt even uit, dus zet daarna de klokken goed.',''],
+  ['o23','Brandblusser en blusdeken checken','Veiligheid',1,'seizoen','1','C',5,1,0,'Staat de wijzer in het groen? Hangt de blusdeken goed bereikbaar?',''],
+  ['o24','Rookmelders vervangen','Veiligheid',10,'jaar','','A',10,0,0,'Rookmelders gaan ongeveer 10 jaar mee. De datum staat op de achterkant.','', 1],
+  ['o30','Afzuigkapfilter schoonmaken','Binnen',3,'maand','','C',10,1,0,'Metalen filters kunnen in de vaatwasser. Een koolstoffilter vervang je.',''],
+  ['o31','Vaatwasserfilter schoonmaken','Binnen',1,'maand','','C',5,1,0,'',''],
+  ['o32','Wasmachine: filter legen en heet programma','Binnen',2,'maand','','C',5,1,0,'Pompfilter onderin legen, daarna een leeg programma op 90 graden.','Handdoek, bakje'],
+  ['o33','Ventilatieroosters en ventielen schoonmaken','Binnen',6,'maand','','A',10,1,0,'',''],
+  ['o34','Kitnaden badkamer en keuken nakijken','Binnen',1,'seizoen','3','A',5,1,0,'Losse of zwarte kit? Op tijd vervangen voorkomt lekkage.','Kitpistool, sanitairkit'],
+  ['o35','Mechanische ventilatie: filters vervangen','Binnen',6,'maand','','A',10,0,0,'',''],
+  ['o36','Droger: filter en condensor schoonmaken','Binnen',1,'maand','','C',5,0,0,'',''],
+  ['o40','Dakgoten en regenpijpen schoonmaken','Buiten',1,'seizoen','11','A',20,1,1,'Na de bladval. Kijk ook of het water goed wegloopt.','Ladder, handschoenen, emmer'],
+  ['o41','Dak nakijken','Buiten',1,'seizoen','3','A',10,1,0,'Vanaf de grond of met een verrekijker: losse of kapotte pannen, mos, loodslabben. Ook na een flinke storm.',''],
+  ['o42','Buitenkraan afsluiten en leeg laten lopen','Buiten',1,'seizoen','11','A',5,1,1,'Vóór de eerste vorst, anders kan de leiding bevriezen.',''],
+  ['o43','Buitenkraan weer openzetten','Buiten',1,'seizoen','4','A',5,1,0,'',''],
+  ['o44','Gevel en scheuren checken en fotograferen','Buiten',6,'maand','','A',10,1,1,'Leg een liniaal naast elke scheur en fotografeer steeds vanaf dezelfde plek. Zo zie je of ze groeien.','Liniaal, telefoon'],
+  ['o45','Kruipruimte checken op water en vocht','Buiten',6,'maand','','A',10,1,0,'Luik open, zaklamp erin: staat er water, ruikt het muf?','Zaklamp'],
+  ['o46','Terras en bestrating schoonmaken','Buiten',1,'seizoen','4','S',20,1,0,'',''],
+  ['o47','Tuinhuis: dak en houtwerk nakijken','Buiten',1,'seizoen','4','A',10,1,0,'',''],
+  ['o48','Tuinmeubels opbergen, buiten winterklaar','Buiten',1,'seizoen','10','S',10,1,0,'',''],
+  ['o49','Zonnepanelen checken','Buiten',1,'seizoen','5','A',10,0,0,'Opbrengst vergelijken met vorig jaar. Vuil of schade?',''],
+  ['o50','Regenton legen voor de winter','Buiten',1,'seizoen','11','A',5,0,0,'',''],
+  ['o60','Kozijnen controleren op houtrot','Kozijnen',1,'seizoen','4','A',10,1,1,'Prik met een schroevendraaier in onderdorpels en hoeken. Voelt het zacht, dan is het houtrot.','Schroevendraaier'],
+  ['o61','Kozijnen en ramen buiten wassen','Kozijnen',1,'seizoen','4,9','C',10,1,0,'Schoon houtwerk gaat langer mee. Allesreiniger, geen schuurmiddel.',''],
+  ['o62','Hang- en sluitwerk smeren','Kozijnen',1,'seizoen','10','A',5,1,0,'Scharnieren, sloten en raamuitzetters. Sloten met slotspray, geen olie.','Slotspray, zuurvrije vaseline'],
+  ['o63','Kitwerk en beglazing nakijken','Kozijnen',1,'seizoen','4','A',5,1,0,'',''],
+  ['o64','Kleine plekken schilderwerk bijwerken','Kozijnen',1,'seizoen','6','A',10,1,0,'Noteer bij het afvinken welke verf en kleurcode je gebruikte.',''],
+  ['o65','Buitenschilderwerk kozijnen','Kozijnen',6,'jaar','','A',50,1,0,'Noteer merk, glansgraad en kleurcode in het Huisboek.','', 5],
+  ['o66','Schutting en tuinhuis beitsen','Kozijnen',3,'jaar','','A',30,1,0,'','Beits, kwasten', 6],
+  ['o70','Fruitbomen snoeien','Tuin',1,'seizoen','1,2','S',20,1,0,'Op een droge, vorstvrije dag. Eerst dood en kruisend hout eruit, dan uitdunnen.','Snoeischaar, takkenschaar'],
+  ['o71','Rozen snoeien','Tuin',1,'seizoen','3','C',10,1,0,'Als de forsythia bloeit. Terug tot 3 à 5 ogen.','Snoeischaar'],
+  ['o72','Hortensia\'s: oude bloemen eraf','Tuin',1,'seizoen','3','C',5,1,0,'Knip net boven het eerste dikke knoppenpaar.',''],
+  ['o73','Haag snoeien','Tuin',1,'seizoen','6,9','A',20,1,0,'Kijk eerst of er vogels nestelen. Nesten mag je niet verstoren.','Heggenschaar'],
+  ['o74','Gazon verticuteren en bemesten','Tuin',1,'seizoen','4','A',20,1,0,'','Verticuteerhark, gazonmest'],
+  ['o75','Gazon bijmesten','Tuin',1,'seizoen','6,9','A',5,1,0,'','Gazonmest'],
+  ['o76','Bladeren ruimen','Tuin',1,'seizoen','11','S',10,1,0,'',''],
+  ['o77','Voorjaarsbollen planten','Tuin',1,'seizoen','10','C',10,1,0,'',''],
+  ['o78','Onkruid tussen de tegels weghalen','Tuin',1,'seizoen','5,8','S',10,1,0,'',''],
+  ['o79','Lavendel snoeien','Tuin',1,'seizoen','8','C',5,0,0,'Na de bloei, niet in het oude hout.',''],
+  ['o80','Vlinderstruik terugsnoeien','Tuin',1,'seizoen','3','C',5,0,0,'',''],
+  ['o81','Bomen bij het huis laten nakijken','Tuin',3,'jaar','','S',10,0,0,'','', 3],
+  ['o90','Koelkast schoonmaken en ontdooien','Huishouden',3,'maand','','C',10,1,0,'',''],
+  ['o91','Vriezer ontdooien','Huishouden',1,'seizoen','1','C',10,1,0,'',''],
+  ['o92','Oven schoonmaken','Huishouden',3,'maand','','A',10,1,0,'',''],
+  ['o93','Matras draaien en keren','Huishouden',3,'maand','','S',5,1,0,'',''],
+  ['o94','Dekbedden en kussens wassen','Huishouden',6,'maand','','C',10,1,0,'',''],
+  ['o95','Gordijnen wassen','Huishouden',1,'seizoen','4','C',10,1,0,'',''],
+  ['o96','Grote voorjaarsschoonmaak','Huishouden',1,'seizoen','4','S',30,1,0,'',''],
+  ['o97','Kasten uitruimen en spullen wegdoen','Huishouden',1,'seizoen','1','S',20,1,0,'Verkopen, weggeven of naar het afvalbrengstation.',''],
+  ['o98','Waterkoker en koffiezetapparaat ontkalken','Huishouden',2,'maand','','C',5,1,0,'',''],
+  ['o99','Plinten, deuren en lichtknoppen afnemen','Huishouden',3,'maand','','C',5,1,0,'',''],
+  ['p01','Verzekeringen nalopen (opstal en inboedel)','Papierwerk',1,'seizoen','1','C',10,1,0,'Klopt de herbouwwaarde nog na een verbouwing? Is de inboedel nog goed verzekerd?',''],
+  ['p02','WOZ-beschikking checken','Papierwerk',1,'seizoen','2','C',10,1,0,'Bezwaar maken kan tot 6 weken na de datum op de beschikking.',''],
+  ['p03','Energiecontract vergelijken','Papierwerk',1,'seizoen','9','C',10,1,0,'Kijk eerst wanneer het contract afloopt. Zet die datum in het Huisboek.',''],
+  ['p04','Huisboek bijwerken: bonnen en garanties','Papierwerk',1,'seizoen','12','S',10,1,0,'Nieuwe apparaten, verf en facturen van dit jaar erin zetten.','']
+];
+
+function ymd(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function pd(s){
+  if (!s) return null;
+  if (s instanceof Date) return new Date(s.getFullYear(), s.getMonth(), s.getDate());
+  var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(s));
+  if (m && String(s).length <= 10) return new Date(+m[1], +m[2] - 1, +m[3]);
+  var d = new Date(s); if (isNaN(d)) return null;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+function today0(){ var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+function addD(d, n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+function addM(d, n){ var x = new Date(d.getFullYear(), d.getMonth() + n, 1); x.setDate(Math.min(d.getDate(), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); return x; }
+function ddiff(a, b){ return Math.round((b - a) / DAY); }
+function parseMonths(s){
+  var out = [];
+  String(s || '').toLowerCase().split(/[\s,;\/]+/).forEach(function(p){
+    if (!p) return;
+    var n = Number(p);
+    if (!(n >= 1 && n <= 12)) { n = 0; for (var i = 0; i < 12; i++) if (p.indexOf(MKORT[i]) === 0 || MN[i].indexOf(p) === 0 && p.length >= 3) { n = i + 1; break; } if (p.indexOf('maa') === 0) n = 3; }
+    if (n && out.indexOf(n) < 0) out.push(n);
+  });
+  return out.sort(function(a, b){ return a - b; });
+}
+function inM(ms, mi){ return ms.indexOf(((mi % 12) + 12) % 12 + 1) >= 0; } // mi = maandindex (0-11, mag over de grens)
+function windowEnd(V, ms){
+  if (!ms.length || !inM(ms, V.getMonth()) || ms.length === 12) return V;
+  var y = V.getFullYear(), m = V.getMonth(), k = 0;
+  while (k < 11 && inM(ms, m + k + 1)) k++;
+  return new Date(y, m + k + 1, 0);
+}
+function windowStart(D0, ms){ // begin van het lopende venster waar D0 in valt
+  var y = D0.getFullYear(), m = D0.getMonth(), k = 0;
+  while (k < 11 && inM(ms, m - k - 1)) k++;
+  return new Date(y, m - k, 1);
+}
+function nextRunStart(after, ms){ // eerste vensterstart ná de maand van 'after'
+  if (!ms.length) return null;
+  for (var i = 1; i <= 24; i++) { var mi = after.getMonth() + i; if (inM(ms, mi) && (!inM(ms, mi - 1) || ms.length === 12)) return new Date(after.getFullYear(), mi, 1); }
+  return null;
+}
+function intervalDays(t){ var e = Math.max(1, num(t.elke, 1)); return t.eenheid === 'week' ? 7 * e : t.eenheid === 'maand' ? 30 * e : t.eenheid === 'jaar' ? 365 * e : t.eenheid === 'seizoen' ? 365 : 0; }
+function ohNext(t, done){ // volgende datum nadat de taak op 'done' is gedaan
+  var e = Math.max(1, num(t.elke, 1));
+  if (t.eenheid === 'week') return addD(done, 7 * e);
+  if (t.eenheid === 'maand') return addM(done, e);
+  if (t.eenheid === 'jaar') return addM(done, 12 * e);
+  if (t.eenheid === 'seizoen') {
+    var ms = parseMonths(t.maanden); if (!ms.length) return addM(done, 12);
+    var n = nextRunStart(done, ms);
+    if (n && !inM(ms, done.getMonth()) && ddiff(done, n) < 45) n = nextRunStart(n, ms); // ruim op tijd gedaan: dit venster telt als gedaan
+    return n;
+  }
+  return null; // eenmalig / ooit
+}
+function ohFirst(t, today, salt){ // eerste datum voor een nieuwe taak die nog nooit is gedaan
+  if (t.eenheid === 'seizoen') { var ms = parseMonths(t.maanden); if (!ms.length) return today; return inM(ms, today.getMonth()) ? windowStart(today, ms) : nextRunStart(today, ms); }
+  if (t.eenheid === 'eenmalig' || t.eenheid === 'ooit') return null;
+  if (t.startmaand) { var sm = Number(t.startmaand) - 1, d = new Date(today.getFullYear(), sm, 1); if (d <= today) d = new Date(today.getFullYear() + 1, sm, 1); return d; }
+  var spread = Math.min(intervalDays(t), 90);
+  return addD(today, 1 + hash(salt || t.id || t.titel) % Math.max(1, spread));
+}
+function ohSoon(t){ var n = num(t.herinner_dagen, 0); if (n > 0) return n; var iv = intervalDays(t); return iv && iv <= 14 ? 2 : iv && iv <= 70 ? 10 : 30; }
+function ohInfo(t, today){
+  var cat = ocat(t.categorie), un = t.eenheid || 'maand';
+  var r = {t:t, cat:cat, V:null, end:null, st:'later', days:null};
+  if (un === 'ooit' || (un === 'eenmalig' && !t.volgende)) { r.st = 'ooit'; return r; }
+  var V = pd(t.volgende) || ohFirst(t, today);
+  if (!V) { r.st = 'ooit'; return r; }
+  var ms = un === 'seizoen' ? parseMonths(t.maanden) : [];
+  var end = un === 'seizoen' ? windowEnd(V, ms) : V;
+  r.V = V; r.end = end; r.days = ddiff(today, V); r.left = ddiff(today, end);
+  if (r.left < 0) r.st = 'laat';
+  else if (r.days <= 0 || r.days <= 7) r.st = 'nu';
+  else if (r.days <= ohSoon(t)) r.st = 'binnenkort';
+  else r.st = 'later';
+  return r;
+}
+function ohFreq(t){
+  var e = Math.max(1, num(t.elke, 1)), un = t.eenheid;
+  if (un === 'week') return e === 1 ? 'elke week' : 'elke ' + e + ' weken';
+  if (un === 'maand') return e === 1 ? 'elke maand' : e === 12 ? 'elk jaar' : 'elke ' + e + ' maanden';
+  if (un === 'jaar') return e === 1 ? 'elk jaar' : 'elke ' + e + ' jaar';
+  if (un === 'seizoen') { var ms = parseMonths(t.maanden); return ms.length ? 'elk jaar in ' + ms.map(function(m){ return MKORT[m - 1]; }).join(' en ') : 'elk jaar'; }
+  if (un === 'eenmalig') return 'eenmalig';
+  return 'ooit';
+}
+function ohSeedRows(spelers, today){
+  var a = spelers[0] || 'Auke', c = spelers[1] || 'Cynthia', now = new Date().toISOString();
+  return OTPL.map(function(x){
+    var t = {id:x[0], titel:x[1], categorie:x[2], elke:x[3], eenheid:x[4], maanden:x[5], wie:x[6] === 'A' ? a : x[6] === 'C' ? c : 'Samen', punten:x[7],
+      verplicht:x[9] ? 'ja' : 'nee', actief:x[8] ? 'ja' : 'nee', onderdeel:'', notitie:x[10], benodigdheden:x[11], herinner_dagen:'', laatst_gedaan:'', gemaakt_op:now, startmaand:x[12] || ''};
+    var f = ohFirst(t, today); t.volgende = f && x[8] ? ymd(f) : '';
+    delete t.startmaand;
+    return t;
+  });
+}
+// Afval: alle ophaaldagen van een bak tussen 'from' en 'to'
+function afvalDates(b, from, to){
+  var E = pd(b.eerste_datum), n = Math.max(1, num(b.elke_weken, 1)) * 7, out = [];
+  if (!E || String(b.actief || 'ja').toLowerCase() === 'nee') return out;
+  var mv = {};
+  String(b.afwijkingen || '').split(/[;\n]+/).forEach(function(p){ var kv = p.split('>'); if (kv.length === 2 && pd(kv[0].trim())) mv[ymd(pd(kv[0].trim()))] = kv[1].trim(); });
+  var k = Math.max(0, Math.floor(ddiff(E, addD(from, -14)) / n));
+  for (var i = 0; i < 200; i++, k++) {
+    var d = addD(E, k * n), key = ymd(d);
+    if (d > addD(to, 14)) break;
+    var real = d, moved = false;
+    if (mv[key] !== undefined) { if (mv[key] === 'x' || !pd(mv[key])) { out.push({b:b, d:d, orig:key, skip:true, idx:k}); continue; } real = pd(mv[key]); moved = true; }
+    if (real >= from && real <= to) out.push({b:b, d:real, orig:key, moved:moved, idx:k});
+  }
+  return out.filter(function(o){ return o.d >= from && o.d <= to; });
+}
+function afvalWho(b, idx, spelers){ var w = String(b.wie || ''); if (w.toLowerCase() === 'afwisselend') return spelers[idx % spelers.length]; return w || 'Samen'; }
+// </oh-core>
 
 // ================= Demo-data =================
 function demoSeed(){
@@ -337,7 +552,8 @@ function demoSeed(){
     logboek:[{datum:iso(2), wie:'Auke', actie:'opname', tekst:'Auke haalde €40 uit Noodbuffer (impuls)'}, {datum:iso(0), wie:'Cynthia', actie:'klaar', tekst:'Cynthia vinkte af: Boodschappen doen (+15)'}]
   };
 }
-function demoLoad(){ var s = loadJ(DEMO_KEY, null); if (!s) { s = demoSeed(); saveJ(DEMO_KEY, s); } return s; }
+function demoAll(){ return Object.assign(demoSeed(), demoOnderhoud()); }
+function demoLoad(){ var s = loadJ(DEMO_KEY, null); if (!s) { s = demoAll(); saveJ(DEMO_KEY, s); } return s; }
 function applyOps(S, ops){
   (ops || []).forEach(function(o){
     if (o.op === 'set') { S.instellingen[o.key] = o.value; return; }
@@ -460,13 +676,18 @@ function derive(S){
     });
   }
   (S.aankopen || []).forEach(function(a){ push(a.wie, -num(a.prijs), null, 'winkel', 'Gekocht: ' + a.naam, a.datum); });
+  (S.onderhoudlog || []).forEach(function(l){
+    var p = num(l.punten); if (!p) return;
+    var t = String(l.datum).length <= 10 ? new Date(String(l.datum) + 'T12:00:00') : new Date(l.datum); if (isNaN(t)) return;
+    (l.wie === 'Samen' ? spelers : [l.wie]).forEach(function(n){ push(n, p, wIdx(t), 'onderhoud', l.titel, t); });
+  });
   ev.sort(function(x, y){ return x.t - y.t; });
   var saldo = {}, weekPts = {}, taskXp = 0;
   spelers.forEach(function(n){ saldo[n] = 0; });
   ev.forEach(function(e){
     saldo[e.wie] = (saldo[e.wie] || 0) + e.pts;
     if (e.w != null) { weekPts[e.w] = weekPts[e.w] || {}; weekPts[e.w][e.wie] = (weekPts[e.w][e.wie] || 0) + e.pts; }
-    if (e.pts > 0 && (e.soort === 'taak' || e.soort === 'inhaal' || e.soort === 'bounty')) taskXp += e.pts;
+    if (e.pts > 0 && (e.soort === 'taak' || e.soort === 'inhaal' || e.soort === 'bounty' || e.soort === 'onderhoud')) taskXp += e.pts;
   });
 
   // Kleine levels
@@ -590,21 +811,22 @@ function render(){
   if (!cfg.who) return renderWho();
   if (!D) { root.innerHTML = '<div class="app"><div class="empty">Laden…</div></div>'; return; }
   var y = scrollY;
-  root.innerHTML = '<div class="app">' + topBar() + ({home:homeView, huis:huisView, taken:takenView, overzicht:overzichtView, winkel:winkelView}[tab])() + '</div>' + navBar();
+  root.innerHTML = '<div class="app">' + topBar() + ({home:homeView, huis:huisView, taken:takenView, onderhoud:onderhoudView, overzicht:overzichtView, winkel:winkelView}[tab] || homeView)() + '</div>' + navBar();
   scrollTo(0, y);
 }
 
 function topBar(){
   var st = cfg.demo ? '<span class="sync"><i class="dot demo"></i>Demo</span>' : online ? '<span class="sync"><i class="dot"></i>Live</span>' : '<span class="sync"><i class="dot off"></i>Offline</span>';
-  var titles = {home:'HuisQuest', huis:'Huis & sparen', taken:'Weektaken', overzicht:'Overzicht', winkel:'Winkel'};
+  var titles = {home:'HuisQuest', huis:'Huis & sparen', taken:'Weektaken', onderhoud:'Huis & onderhoud', overzicht:'Overzicht', winkel:'Winkel'};
   return '<div class="top"><div><h1>' + titles[tab] + '</h1><div class="sub">Hoi ' + esc(me()) + ' · ' + st + '</div></div><button class="iconbtn" data-a="settings" aria-label="Instellingen">⚙️</button></div>';
 }
 
 function navBar(){
   var open = D ? D.weekItems(D.curW).filter(function(i){ return i.owner === me() && !i.done; }).length : 0;
-  var items = [['home','🏠','Home'],['huis','💰','Sparen'],['taken','🧹','Taken'],['overzicht','📊','Overzicht'],['winkel','🛍️','Winkel']];
+  var items = [['home','🏠','Home'],['huis','💰','Sparen'],['taken','🧹','Taken'],['onderhoud','🛠️','Huis'],['overzicht','📊','Overzicht'],['winkel','🛍️','Winkel']];
+  var ohN = ohBadge();
   return '<nav class="nav"><div class="in">' + items.map(function(it){
-    var b = it[0] === 'taken' && open ? open : it[0] === 'winkel' && D && D.readyCount ? D.readyCount : 0;
+    var b = it[0] === 'taken' && open ? open : it[0] === 'onderhoud' && ohN ? ohN : it[0] === 'winkel' && D && D.readyCount ? D.readyCount : 0;
     return '<button class="' + (tab === it[0] ? 'on' : '') + '" data-tab="' + it[0] + '"><b>' + it[1] + '</b>' + it[2] + (b ? '<span class="badge">' + b + '</span>' : '') + '</button>';
   }).join('') + '</div></nav>';
 }
@@ -636,6 +858,7 @@ function homeView(){
   var open = mine.filter(function(i){ return !i.done; });
   h += '<div class="card"><div class="between"><div class="label">Jouw taken deze week</div><span class="small muted">' + (mine.length - open.length) + '/' + mine.length + '</span></div><div style="margin-top:10px">' +
     (open.length ? open.slice(0, 4).map(function(i){ return miniTask(i); }).join('') + (open.length > 4 ? '<div class="small muted" data-tab="taken" style="cursor:pointer;padding-top:6px">+ nog ' + (open.length - 4) + ' →</div>' : '') : '<div class="small muted">' + (mine.length ? 'Alles af. Lekker bezig! 🎉' : 'Geen taken deze week. Zet ze klaar bij Taken.') + '</div>') + '</div></div>';
+  h += ohHomeCard();
   // Punten & winkel
   h += '<div class="card" data-tab="winkel" style="cursor:pointer"><div class="between"><div><div class="label">Jouw punten</div><div class="mid" style="color:var(--gold)">🪙 ' + (D.saldo[me()] || 0) + '</div></div><div class="small muted">Besteden in de winkel →</div></div></div>';
   h += '<div class="actions"><button class="btn primary" data-a="deposit">💶 Storting</button><button class="btn" data-a="expense">🧾 Uitgave</button></div>';
@@ -687,7 +910,7 @@ function resultCard(w, pts){
 }
 
 function logItem(l){
-  var ic = {storting:'💶', opname:'↩️', klaar:'✅', taak:'🎯', claim:'🙋', beloning:'🎁', setup:'⚙️', vrijgeven:'↪️', heropend:'↩️', verwijderd:'🗑️', winkel:'🛍️', uitgave:'🧾', instelling:'⚙️', over:'🔁'}[l.actie] || '•';
+  var ic = {storting:'💶', opname:'↩️', klaar:'✅', taak:'🎯', claim:'🙋', beloning:'🎁', setup:'⚙️', vrijgeven:'↪️', heropend:'↩️', verwijderd:'🗑️', winkel:'🛍️', uitgave:'🧾', instelling:'⚙️', over:'🔁', onderhoud:'🛠️', verbouwing:'🏗️'}[l.actie] || '•';
   return '<div class="item"><div class="ic">' + ic + '</div><div class="grow"><div class="small">' + esc(l.tekst) + '</div></div><div class="small muted">' + ago(l.datum) + '</div></div>';
 }
 
@@ -902,6 +1125,517 @@ function winkelView(){
     return '<div class="item"><div class="grow"><div class="small">' + esc(e.tekst) + '</div><div class="tiny muted">' + (e.t ? new Date(e.t).toLocaleDateString('nl-NL', {day:'numeric', month:'short'}) : '') + (e.w != null ? ' · ' + wLabel(e.w).toLowerCase() : '') + '</div></div><span class="pill ' + (e.pts > 0 ? 'green' : 'red') + '">' + (e.pts > 0 ? '+' : '') + e.pts + '</span></div>';
   }).join('') : '<div class="empty">Nog geen punten. Vink een taak af!</div>') + '</div>';
   return h;
+}
+
+// ================= Onderhoud: weergave =================
+var ohSub = 'plan', ohCat = 'alles', ohWho = 'ik', ohLog = 'verbouw', ohMore = false, hbSoort = 'alles';
+var DAGL = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+var HB = {
+  Apparaat:['🔌','Apparaten','Merk en type','Aankoopdatum','Garantie tot','CV-ketel, wasmachine, vaatwasser: merk, type, aankoopdatum en garantie.'],
+  Materiaal:['🎨','Verf & materialen','Merk, kleurcode, maat','Gekocht op','','Verf en kleurcodes per ruimte, tegels, vloer, kit. Handig bij bijwerken.'],
+  Maat:['📏','Maten','Afmeting (b × h)','','','Ramen voor gordijnen, kamers voor meubels, deuren.'],
+  Contact:['📞','Contacten','Bedrijf of vak','','','Loodgieter, elektricien, CV-monteur, aannemer, buren.'],
+  Document:['📄','Documenten & contracten','Wat is het?','Ingangsdatum','Loopt af op','Hypotheek, verzekeringen, energiecontract, vergunningen: met einddatum.']
+};
+var HBORDER = ['Apparaat','Materiaal','Maat','Contact','Document'];
+var STRANK = {laat:0, nu:1, binnenkort:2, later:3, ooit:4};
+
+function ohReady(){ return !!state && (cfg.demo || state.onderhoud !== undefined); }
+function ohTasks(){ return (state.onderhoud || []).filter(function(t){ var a = String(t.actief || 'ja').toLowerCase(); return a === 'ja' || a === ''; }); }
+function ohById(id){ return (state.onderhoud || []).filter(function(t){ return String(t.id) === String(id); })[0]; }
+function ohMine(t){ return !t.wie || t.wie === me() || t.wie === 'Samen'; }
+function ohAll(){ var T = today0(); return ohTasks().map(function(t){ return ohInfo(t, T); }); }
+function ohCounts(list){ var c = {laat:0, nu:0, binnenkort:0, later:0, ooit:0}; list.forEach(function(i){ c[i.st]++; }); return c; }
+function ohSort(a, b){ return STRANK[a.st] - STRANK[b.st] || (b.t.verplicht === 'ja') - (a.t.verplicht === 'ja') || ((a.V || 0) - (b.V || 0)) || String(a.t.titel).localeCompare(String(b.t.titel)); }
+function ohHist(id){ return (state.onderhoudlog || []).map(function(l, i){ return {l:l, i:i}; }).filter(function(x){ return String(x.l.taak_id) === String(id); }).sort(function(a, b){ return String(b.l.datum).localeCompare(String(a.l.datum)) || b.i - a.i; }).map(function(x){ return x.l; }); }
+function relDays(n){ if (n === 0) return 'vandaag'; if (n === 1) return 'morgen'; if (n === -1) return 'gisteren'; if (n < 0) return (-n) + ' dagen geleden'; if (n < 14) return 'over ' + n + ' dagen'; if (n < 60) return 'over ' + Math.round(n / 7) + ' weken'; return 'over ' + Math.round(n / 30.4) + ' maanden'; }
+function fmtD(d, wd){ if (!d) return ''; return (wd ? DAGK[d.getDay()] + ' ' : '') + d.getDate() + ' ' + MKORT[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); }
+function ohWhen(i){
+  if (i.st === 'ooit') return i.t.eenheid === 'eenmalig' ? 'nog geen datum' : 'ooit';
+  if (i.st === 'laat') return 'te laat · ' + (-i.left) + (i.left === -1 ? ' dag' : ' dagen');
+  if (i.t.eenheid === 'seizoen' && i.days <= 0) return 'nu · t/m ' + fmtD(i.end);
+  if (i.days <= 0) return 'vandaag';
+  if (i.days === 1) return 'morgen';
+  return fmtD(i.V, i.days < 14) + ' · ' + relDays(i.days);
+}
+function stPill(st){ return {laat:'red', nu:'gold', binnenkort:'blue', later:'', ooit:'purple'}[st] || ''; }
+function whoPill(w){ return '<span class="pill" style="color:' + (w === 'Samen' || !w ? 'var(--text)' : pColor(w)) + '">' + esc(w || 'Samen') + '</span>'; }
+
+// ---------- Afval ----------
+function bins(){ return (state.afval || []).filter(function(b){ return String(b.actief || 'ja').toLowerCase() !== 'nee'; }); }
+function pickups(days){ var T = today0(), out = []; bins().forEach(function(b){ out = out.concat(afvalDates(b, T, addD(T, days))); }); return out.sort(function(a, b){ return a.d - b.d || String(a.b.soort).localeCompare(String(b.b.soort)); }); }
+function afvalKey(o){ return 'afval:' + o.b.id + ':' + o.orig; }
+function afvalOut(o){ var k = afvalKey(o); return (state.onderhoudlog || []).filter(function(l){ return l.taak_id === k; })[0]; }
+function afvalNext(){
+  var p = pickups(35).filter(function(o){ return !o.skip; }); if (!p.length) return null;
+  var first = p[0].d, same = p.filter(function(o){ return +o.d === +first; });
+  return {d:first, items:same, days:ddiff(today0(), first)};
+}
+function binTxt(o){ return '<span class="bin">' + esc(o.b.emoji || '🗑️') + ' ' + esc(o.b.soort) + '</span>'; }
+function afvalCard(an, big){
+  var who = an.items.map(function(o){ return afvalWho(o.b, o.idx, D.spelers); }).filter(function(w, i, a){ return a.indexOf(w) === i; }).join(' en ');
+  var out = an.items.every(function(o){ return afvalOut(o); }), outBy = an.items.map(afvalOut).filter(Boolean)[0];
+  var head = an.days === 0 ? 'Vandaag wordt opgehaald' : an.days === 1 ? (out ? 'Morgen wordt opgehaald' : 'Vanavond buiten zetten') : 'Volgende ophaling · ' + DAGL[an.d.getDay()] + ' ' + fmtD(an.d);
+  var h = '<div class="' + (big ? 'card afv' : '') + '"' + (big ? '' : ' style="margin-top:6px"') + '><div class="between"><div class="' + (big ? 'mid' : 'small') + '" style="font-weight:750">' + (an.days <= 1 ? '🗑️ ' : '') + head + '</div>' + '</div>' +
+    '<div>' + an.items.map(binTxt).join('') + '</div>';
+  if (an.days <= 1) h += out ? '<div class="small" style="margin-top:8px;color:var(--green)">✓ Staat buiten' + (outBy ? ' (' + esc(outBy.wie) + ')' : '') + '</div>' :
+    '<div class="between" style="margin-top:8px"><span class="small muted">' + (who ? 'Beurt: <b style="color:var(--text)">' + esc(who) + '</b>' : '') + '</span><button class="btn small green" data-a="afout">✓ Staat buiten</button></div>';
+  else if (who && big) h += '<div class="small muted" style="margin-top:8px">Beurt: ' + esc(who) + '</div>';
+  return h + '</div>';
+}
+
+// ---------- Home-kaart ----------
+function ohHomeCard(){
+  if (!ohReady()) return '';
+  var all = ohAll().filter(function(i){ return ohMine(i.t); }), c = ohCounts(all), an = afvalNext();
+  var top = all.filter(function(i){ return i.st === 'laat' || i.st === 'nu'; }).sort(ohSort);
+  var h = '<div class="card"><div class="between"><div class="label">🛠️ Huis & onderhoud</div><button class="small muted" data-tab="onderhoud">Alles →</button></div>';
+  if (an && an.days <= 2) h += afvalCard(an, false);
+  h += '<div style="margin-top:8px">' + (top.length ? top.slice(0, 3).map(ohMini).join('') + (top.length > 3 ? '<div class="small muted" data-tab="onderhoud" style="cursor:pointer;padding-top:6px">+ nog ' + (top.length - 3) + ' →</div>' : '') :
+    '<div class="small muted">Niets dringends 👌' + (c.binnenkort ? ' · ' + c.binnenkort + ' klus' + (c.binnenkort === 1 ? '' : 'sen') + ' binnenkort' : '') + '</div>') + '</div></div>';
+  return h;
+}
+function ohMini(i){
+  return '<div class="flex" style="padding:6px 0"><button class="check" style="width:26px;height:26px;border-radius:9px;border:2px solid var(--line);flex-shrink:0" data-a="ohdone" data-id="' + esc(i.t.id) + '" aria-label="Gedaan"></button>' +
+    '<div class="small" style="flex:1;min-width:0;cursor:pointer" data-a="ohopen" data-id="' + esc(i.t.id) + '">' + i.cat.em + ' ' + esc(i.t.titel) + '</div><span class="pill ' + stPill(i.st) + '">' + esc(i.st === 'laat' ? 'te laat' : i.days <= 0 ? 'nu' : relDays(i.days)) + '</span></div>';
+}
+function ohBadge(){
+  if (!D || !ohReady()) return 0;
+  var n = ohAll().filter(function(i){ return ohMine(i.t) && (i.st === 'laat' || i.st === 'nu'); }).length;
+  var an = afvalNext(); if (an && an.days === 1 && !an.items.every(function(o){ return afvalOut(o); })) n++;
+  return n;
+}
+
+// ---------- Hoofdscherm ----------
+function onderhoudView(){
+  var subs = [['plan','Planning'],['afval','Afval'],['log','Logboek'],['boek','Huisboek']];
+  var h = '<div class="sub"><div class="seg">' + subs.map(function(s){ return '<button class="' + (ohSub === s[0] ? 'on' : '') + '" data-oh="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>';
+  if (!ohReady()) return h + '<div class="card"><div class="mid">Nog één stap 🔧</div><div class="small muted" style="margin:8px 0">Het script achter jullie sheet moet nog bijgewerkt worden voordat Onderhoud werkt. Plak de nieuwe Code.gs in Apps Script, voer <b>installeer</b> uit en kies Implementeren → Implementaties beheren → potloodje → Nieuwe versie.</div><div class="small muted">De tabbladen in de sheet staan al klaar.</div></div>';
+  return h + ({plan:ohPlanView, afval:ohAfvalView, log:ohLogView, boek:ohBoekView}[ohSub])();
+}
+
+function ohPlanView(){
+  var all = ohAll(), mineAll = all.filter(function(i){ return ohWho === 'alles' || ohMine(i.t); });
+  var shown = mineAll.filter(function(i){ return ohCat === 'alles' || i.cat.id === ohCat; }).sort(ohSort), c = ohCounts(shown);
+  var h = '';
+  if (!(state.onderhoudlog || []).some(function(l){ return String(l.taak_id).indexOf('afval:') !== 0; }) && !local.ohHint)
+    h += '<div class="card" style="background:linear-gradient(135deg,#1d2433,#22202e)"><div class="between"><div class="label">Zo werkt het</div><button class="small muted" data-a="ohhint">Sluiten ✕</button></div><div class="small" style="margin-top:8px;line-height:1.5">De klussen staan op een voorgestelde datum. Tik op een klus om de datum, wie of hoe vaak aan te passen.<br>👉 Swipe naar rechts = <b>gedaan</b> · naar links = <b>week later</b>.<br>Gedaan geeft punten voor het duel, net als weektaken.</div></div>';
+  h += '<div class="stat3">' + [['laat','Te laat','var(--red)'],['nu','Nu doen','var(--gold)'],['binnenkort','Binnenkort','var(--blue)']].map(function(s){
+    return '<div class="metric"><div class="small muted">' + s[1] + '</div><div class="v" style="color:' + (c[s[0]] ? s[2] : 'var(--muted)') + '">' + c[s[0]] + '</div></div>';
+  }).join('') + '</div>';
+  h += '<div class="chips" style="margin-top:12px">' + [['ik','Jij'],['alles','Allebei']].map(function(x){ return '<button class="chip ' + (ohWho === x[0] ? 'on' : '') + '" data-ohw="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '<span style="width:1px;background:var(--line);flex-shrink:0"></span>' +
+    [['alles','Alles']].concat(OCATS.map(function(k){ return [k[0], k[1] + ' ' + k[0]]; })).map(function(k){
+      var n = k[0] === 'alles' ? 0 : mineAll.filter(function(i){ return i.cat.id === k[0] && (i.st === 'laat' || i.st === 'nu'); }).length;
+      var any = k[0] === 'alles' || mineAll.some(function(i){ return i.cat.id === k[0]; });
+      return any ? '<button class="chip ' + (ohCat === k[0] ? 'on' : '') + '" data-ohc="' + esc(k[0]) + '">' + esc(k[1]) + (n ? ' <span class="pill red" style="padding:0 6px">' + n + '</span>' : '') + '</button>' : '';
+    }).join('') + '</div>';
+  var grp = function(st, title){ var L = shown.filter(function(i){ return i.st === st; }); return L.length ? '<div class="section">' + title + ' <span class="muted">· ' + L.length + '</span></div>' + L.map(ohRow).join('') : ''; };
+  h += grp('laat', '🔴 Te laat') + grp('nu', '🟠 Nu doen') + grp('binnenkort', '🔵 Binnenkort');
+  if (!c.laat && !c.nu) h += '<div class="card" style="text-align:center"><div style="font-size:34px">🏡</div><div class="small muted">Alles bij. Niets te doen deze week.</div></div>';
+  // Garanties en contracten die aflopen
+  var exp = ohExpiring();
+  if (exp.length && ohCat === 'alles') h += '<div class="section">📄 Loopt af</div><div class="card list">' + exp.map(function(x){
+    return '<div class="item" data-a="' + x.a + '" data-id="' + esc(x.id) + '" style="cursor:pointer"><div class="ic">' + x.em + '</div><div class="grow"><div class="small" style="font-weight:650">' + esc(x.naam) + '</div><div class="tiny muted">' + esc(x.wat) + ' ' + fmtD(x.d) + '</div></div><span class="pill ' + (x.days < 0 ? 'red' : 'gold') + '">' + (x.days < 0 ? 'verlopen' : relDays(x.days)) + '</span></div>';
+  }).join('') + '</div>';
+  // Later: per maand
+  var later = shown.filter(function(i){ return i.st === 'later'; }).sort(function(a, b){ return a.V - b.V; });
+  if (later.length) {
+    var T = today0(), lim = addM(new Date(T.getFullYear(), T.getMonth(), 1), 4), vis = ohMore ? later : later.filter(function(i){ return i.V < lim; }), lastM = '';
+    h += '<div class="section">🗓️ Later <span class="muted">· ' + later.length + '</span></div><div class="card list" style="padding-top:4px">';
+    vis.forEach(function(i){ var mk = MN[i.V.getMonth()] + (i.V.getFullYear() !== T.getFullYear() ? ' ' + i.V.getFullYear() : ''); if (mk !== lastM) { h += '<div class="mhead">' + mk + '</div>'; lastM = mk; } h += ohLine(i); });
+    h += '</div>' + (later.length > vis.length ? '<button class="btn full" data-a="ohmore" style="margin-bottom:12px">Toon het hele jaar (+' + (later.length - vis.length) + ')</button>' : '');
+  }
+  // Ooit-lijst
+  var ooit = shown.filter(function(i){ return i.st === 'ooit'; });
+  h += '<div class="between" style="margin:18px 0 8px"><div class="section" style="margin:0">🧰 Ooit-lijst <span class="muted">· ' + ooit.length + '</span></div><button class="btn small" data-a="ohooit">+ Klusje</button></div>';
+  h += ooit.length ? '<div class="card list">' + ooit.map(ohLine).join('') + '</div>' : '<div class="small muted" style="margin-bottom:12px">Klusjes zonder datum: een plank ophangen, een kraan vervangen, de schuur opruimen.</div>';
+  var off = (state.onderhoud || []).filter(function(t){ return String(t.actief).toLowerCase() === 'nee'; }).length;
+  h += '<div class="actions" style="margin-top:14px"><button class="btn primary" data-a="ohnew">＋ Eigen taak</button><button class="btn" data-a="ohsugg">💡 Suggesties' + (off ? ' (' + off + ')' : '') + '</button></div>';
+  return h;
+}
+function ohRow(i){
+  var t = i.t;
+  return '<div class="task' + (i.st === 'laat' ? ' late' : '') + '" data-swipe="oh" data-id="' + esc(t.id) + '"><button class="check" data-a="ohdone" data-id="' + esc(t.id) + '" aria-label="Gedaan"></button>' +
+    '<div class="grow" style="flex:1;min-width:0;cursor:pointer" data-a="ohopen" data-id="' + esc(t.id) + '"><div class="t">' + esc(t.titel) + (t.verplicht === 'ja' ? ' <span class="tiny" title="Belangrijk">🛡️</span>' : '') + '</div>' +
+    '<div class="meta"><span class="pill ' + stPill(i.st) + '">' + esc(ohWhen(i)) + '</span><span class="pill">' + i.cat.em + ' ' + esc(i.cat.id) + '</span>' + whoPill(t.wie) + '<span class="pill xp">+' + num(t.punten) + '</span></div></div></div>';
+}
+function ohLine(i){
+  var t = i.t;
+  return '<div class="item" data-a="ohopen" data-id="' + esc(t.id) + '" style="cursor:pointer"><div class="ic" style="width:36px;height:36px;font-size:18px">' + i.cat.em + '</div><div class="grow"><div class="small" style="font-weight:650">' + esc(t.titel) + '</div><div class="tiny muted">' + (i.V ? fmtD(i.V, true) + ' · ' : '') + esc(ohFreq(t)) + ' · ' + esc(t.wie || 'Samen') + '</div></div><span class="pill xp">+' + num(t.punten) + '</span></div>';
+}
+function ohExpiring(){
+  var T = today0(), out = [];
+  (state.huisboek || []).forEach(function(b){ var d = pd(b.einddatum); if (!d) return; var n = ddiff(T, d); if (n >= -30 && n <= 60) out.push({a:'hbedit', id:b.id, em:(HB[b.soort] || HB.Document)[0], naam:b.naam, wat:b.soort === 'Apparaat' ? 'Garantie tot' : 'Loopt af op', d:d, days:n}); });
+  (state.verbouwingen || []).forEach(function(v){ var d = pd(v.garantie_tot); if (!d) return; var n = ddiff(T, d); if (n >= -30 && n <= 60) out.push({a:'vbedit', id:v.id, em:'🏗️', naam:v.titel, wat:'Garantie tot', d:d, days:n}); });
+  var seen = {};
+  return out.sort(function(a, b){ return a.d - b.d; }).filter(function(x){ var k = String(x.naam).toLowerCase() + ymd(x.d); if (seen[k]) return false; seen[k] = 1; return true; });
+}
+
+// ---------- Afval ----------
+function ohAfvalView(){
+  var B = state.afval || [], ready = B.filter(function(b){ return pd(b.eerste_datum) && String(b.actief || 'ja').toLowerCase() !== 'nee'; }), h = '';
+  if (!ready.length) h += '<div class="card"><div class="mid">🗑️ Afvalkalender instellen</div><div class="small muted" style="margin:8px 0 0">Tik hieronder op een bak en vul in wanneer hij de volgende keer wordt opgehaald en hoe vaak. Die datums vind je in de HVC-app of op hvcgroep.nl. Daarna rekent de app alles zelf uit.</div></div>';
+  var an = afvalNext();
+  if (an) h += afvalCard(an, true);
+  var list = pickups(42);
+  if (list.length) {
+    var byDay = {}, order = [];
+    list.forEach(function(o){ var k = ymd(o.d); if (!byDay[k]) { byDay[k] = []; order.push(k); } byDay[k].push(o); });
+    h += '<div class="section">Komende 6 weken</div><div class="card list" style="padding-top:6px;padding-bottom:6px">' + order.map(function(k){
+      var d = pd(k), L = byDay[k], n = ddiff(today0(), d);
+      return '<div class="dayrow"><div class="dd"><b>' + d.getDate() + '</b><span class="tiny muted">' + DAGK[d.getDay()] + ' ' + MKORT[d.getMonth()] + '</span></div><div style="flex:1;min-width:0">' +
+        L.map(function(o){ return '<div class="between" data-a="afmove" data-id="' + esc(o.b.id) + '" data-d="' + o.orig + '" style="cursor:pointer;padding:3px 0"><span class="small"' + (o.skip ? ' style="text-decoration:line-through;opacity:.5"' : '') + '>' + esc(o.b.emoji || '🗑️') + ' ' + esc(o.b.soort) + (o.moved ? ' <span class="pill gold">verplaatst</span>' : '') + (o.skip ? ' <span class="pill">vervalt</span>' : '') + '</span><span class="tiny muted">' + esc(afvalWho(o.b, o.idx, D.spelers)) + '</span></div>'; }).join('') +
+        '</div>' + (n <= 1 && n >= 0 ? '<span class="pill gold">' + relDays(n) + '</span>' : '') + '</div>';
+    }).join('') + '</div><div class="tiny muted" style="margin:-4px 0 12px">Tik op een ophaling om hem te verplaatsen of te laten vervallen (feestdagen).</div>';
+  }
+  h += '<div class="between" style="margin:18px 0 8px"><div class="section" style="margin:0">Bakken</div><button class="btn small" data-a="afadd">+ Bak of zak</button></div><div class="card list">' + (B.length ? B.map(function(b){
+    var E = pd(b.eerste_datum), off = String(b.actief || 'ja').toLowerCase() === 'nee', n = Math.max(1, num(b.elke_weken, 1));
+    var freq = !E ? '<span style="color:var(--gold)">nog instellen</span>' : (n === 1 ? 'elke ' : n === 2 ? 'om de week op ' : 'elke ' + n + ' weken op ') + DAGL[E.getDay()];
+    return '<div class="item" data-a="afedit" data-id="' + esc(b.id) + '" style="cursor:pointer' + (off ? ';opacity:.5' : '') + '"><div class="ic">' + esc(b.emoji || '🗑️') + '</div><div class="grow"><div class="small" style="font-weight:650">' + esc(b.soort) + '</div><div class="tiny muted">' + freq + ' · ' + esc(String(b.wie || '').toLowerCase() === 'afwisselend' ? 'om en om' : (b.wie || 'Samen')) + '</div></div><span class="muted">›</span></div>';
+  }).join('') : '<div class="empty">Nog geen bakken</div>') + '</div>';
+  h += agendaCard();
+  return h;
+}
+function agendaCard(){
+  var h = '<div class="card"><div class="label">📅 Herinneringen op je telefoon</div><div class="small muted" style="margin:8px 0 12px">Zet ophaaldagen en onderhoud in de agenda van je telefoon. Je krijgt dan de avond voor een ophaling om 19:00 een melding, en om 9:00 op de dag van een klus. Wijzigingen in de app komen vanzelf mee.</div>';
+  if (cfg.demo) return h + '<div class="small muted">Werkt zodra de app aan jullie Google Sheet hangt.</div></div>';
+  var feed = cfg.url + '?ics=1&code=' + encodeURIComponent(cfg.code) + '&wie=' + encodeURIComponent(me());
+  return h + '<div class="actions" style="margin-bottom:0"><a class="btn primary" data-a="ext" href="' + esc(feed.replace(/^https:/, 'webcal:')) + '">Abonneren</a><button class="btn" data-a="afcopy" data-url="' + esc(feed) + '">Link kopiëren</button></div>' +
+    '<div class="tiny muted" style="margin-top:8px">iPhone: Abonneren → Voeg toe. Google Agenda: Link kopiëren → op de computer bij Andere agenda\'s → Via URL. Google ververst zo\'n agenda maar een paar keer per dag en geeft er geen meldingen bij.</div></div>';
+}
+
+// ---------- Logboek ----------
+function ohLogView(){
+  var h = '<div class="chips">' + [['verbouw','🏗️ Verbouwingen'],['gedaan','✅ Onderhoud gedaan']].map(function(x){ return '<button class="chip ' + (ohLog === x[0] ? 'on' : '') + '" data-ohl="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  var T = today0(), yr = String(T.getFullYear());
+  if (ohLog === 'verbouw') {
+    var V = (state.verbouwingen || []).slice().sort(function(a, b){ return String(b.datum || '9').localeCompare(String(a.datum || '9')); });
+    var klaar = V.filter(function(v){ return v.status === 'Klaar'; }), open = V.filter(function(v){ return v.status !== 'Klaar'; });
+    h += '<div class="metrics"><div class="metric"><div class="small muted">Uitgegeven (klaar)</div><div class="v">' + E(sum(klaar, function(v){ return num(v.kosten); })) + '</div></div><div class="metric"><div class="small muted">Gepland of bezig</div><div class="v">' + open.length + '</div></div></div>';
+    h += '<button class="btn primary full" data-a="vbnew" style="margin-bottom:12px">＋ Verbouwing toevoegen</button>';
+    if (open.length) h += '<div class="section">Gepland en bezig</div><div class="card list">' + open.map(vbLine).join('') + '</div>';
+    var years = {}; klaar.forEach(function(v){ var y = String(v.datum || '').slice(0, 4) || 'Zonder datum'; (years[y] = years[y] || []).push(v); });
+    Object.keys(years).sort().reverse().forEach(function(y){ h += '<div class="section">' + esc(y) + ' <span class="muted">· ' + E(sum(years[y], function(v){ return num(v.kosten); })) + '</span></div><div class="card list">' + years[y].map(vbLine).join('') + '</div>'; });
+    if (!V.length) h += '<div class="empty">Nog niets. Zet hier alles in wat er aan het huis gebeurt: wat, wanneer, wie, kosten, garantie en materialen.</div>';
+    return h;
+  }
+  var L = (state.onderhoudlog || []).filter(function(l){ return String(l.taak_id).indexOf('afval:') !== 0; }).slice().sort(function(a, b){ return String(b.datum).localeCompare(String(a.datum)); });
+  var thisY = L.filter(function(l){ return String(l.datum).slice(0, 4) === yr; });
+  h += '<div class="metrics"><div class="metric"><div class="small muted">Klussen in ' + yr + '</div><div class="v">' + thisY.length + '</div></div><div class="metric"><div class="small muted">Kosten in ' + yr + '</div><div class="v">' + E(sum(thisY, function(l){ return num(l.kosten); })) + '</div></div></div>';
+  if (!L.length) return h + '<div class="empty">Nog niets afgevinkt. Alles wat je bij Planning afvinkt komt hier, met datum, wie en notitie.</div>';
+  var lastM = '';
+  h += '<div class="card list" style="padding-top:4px">';
+  L.slice(0, 120).forEach(function(l){
+    var d = pd(l.datum), mk = d ? MN[d.getMonth()] + ' ' + d.getFullYear() : '';
+    if (mk !== lastM) { h += '<div class="mhead">' + mk + '</div>'; lastM = mk; }
+    var t = ohById(l.taak_id), cat = ocat(t && t.categorie);
+    h += '<div class="item"' + (t ? ' data-a="ohopen" data-id="' + esc(t.id) + '" style="cursor:pointer"' : '') + '><div class="ic" style="width:36px;height:36px;font-size:18px">' + cat.em + '</div><div class="grow"><div class="small" style="font-weight:650">' + esc(l.titel) + '</div><div class="tiny muted">' + fmtD(d) + ' · ' + esc(l.wie) + (l.notitie ? ' · ' + esc(l.notitie) : '') + '</div></div>' + (num(l.kosten) ? '<span class="small">' + E(num(l.kosten)) + '</span>' : '<span class="pill xp">+' + num(l.punten) + '</span>') + '</div>';
+  });
+  return h + '</div>';
+}
+function vbLine(v){
+  var g = pd(v.garantie_tot), gd = g ? ddiff(today0(), g) : null;
+  var ic = v.status === 'Klaar' ? '✅' : v.status === 'Bezig' ? '🚧' : '📐';
+  var sub = [v.onderdeel, v.door, v.datum ? fmtD(pd(v.datum)) : ''].filter(Boolean).map(esc).join(' · ');
+  return '<div class="item" data-a="vbedit" data-id="' + esc(v.id) + '" style="cursor:pointer"><div class="ic">' + ic + '</div><div class="grow"><div class="small" style="font-weight:650">' + esc(v.titel) + '</div>' + (sub ? '<div class="tiny muted">' + sub + '</div>' : '') +
+    (g ? '<div style="margin-top:4px"><span class="pill ' + (gd < 0 ? '' : 'green') + '">' + (gd < 0 ? 'garantie verlopen' : 'garantie t/m ' + fmtD(g)) + '</span></div>' : '') + '</div>' + (num(v.kosten) ? '<span class="small" style="font-weight:700">' + E(num(v.kosten)) + '</span>' : '<span class="pill">' + esc(v.status || 'Gepland') + '</span>') + '</div>';
+}
+
+// ---------- Huisboek ----------
+function ohBoekView(){
+  var all = state.huisboek || [];
+  var h = '<div class="chips">' + [['alles','Alles']].concat(HBORDER.map(function(s){ return [s, HB[s][0] + ' ' + HB[s][1]]; })).map(function(x){ return '<button class="chip ' + (hbSoort === x[0] ? 'on' : '') + '" data-hbs="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+  h += '<button class="btn primary full" data-a="hbnew" style="margin-bottom:12px">＋ Toevoegen</button>';
+  (hbSoort === 'alles' ? HBORDER : [hbSoort]).forEach(function(s){
+    var L = all.filter(function(b){ return (HB[b.soort] ? b.soort : 'Document') === s; }).sort(function(a, b){ return String(a.naam).localeCompare(String(b.naam)); });
+    h += '<div class="between" style="margin:16px 0 8px"><div class="section" style="margin:0">' + HB[s][0] + ' ' + HB[s][1] + (L.length ? ' <span class="muted">· ' + L.length + '</span>' : '') + '</div><button class="btn small" data-a="hbnew" data-soort="' + s + '">+</button></div>';
+    h += L.length ? '<div class="card list">' + L.map(hbLine).join('') + '</div>' : '<div class="tiny muted" style="margin-bottom:8px">' + HB[s][5] + '</div>';
+  });
+  return h;
+}
+function hbLine(b){
+  var e = pd(b.einddatum), n = e ? ddiff(today0(), e) : null, M = HB[b.soort] || HB.Document;
+  var sub = [b.details, b.ruimte].filter(Boolean).map(esc).join(' · ');
+  var right = b.telefoon ? '<a class="btn small" data-a="ext" href="tel:' + esc(String(b.telefoon).replace(/[^\d+]/g, '')) + '">📞</a>' : b.link ? '<a class="btn small" data-a="ext" href="' + esc(b.link) + '" target="_blank" rel="noopener">🔗</a>' : '';
+  return '<div class="item" data-a="hbedit" data-id="' + esc(b.id) + '" style="cursor:pointer"><div class="ic">' + M[0] + '</div><div class="grow"><div class="small" style="font-weight:650">' + esc(b.naam) + '</div>' + (sub ? '<div class="tiny muted">' + sub + '</div>' : '') +
+    (e ? '<div style="margin-top:4px"><span class="pill ' + (n < 0 ? '' : n <= 60 ? 'gold' : 'green') + '">' + (b.soort === 'Apparaat' ? 'garantie ' : 'loopt af ') + (n < 0 ? 'verlopen' : 't/m ' + fmtD(e)) + '</span></div>' : '') + '</div>' + right + '</div>';
+}
+
+// ================= Onderhoud: acties =================
+function ohDo(t, o){
+  o = o || {};
+  var when = pd(o.datum) || today0(), wie = o.wie || (t.wie === 'Samen' ? 'Samen' : me()), pts = num(t.punten);
+  var once = t.eenheid === 'eenmalig' || t.eenheid === 'ooit';
+  var nx = once ? null : ohNext(t, when);
+  var f = {laatst_gedaan:ymd(when), volgende:nx ? ymd(nx) : ''}; if (once) f.actief = 'klaar';
+  var row = {id:uid('l'), datum:ymd(when), taak_id:t.id, titel:t.titel, wie:wie, punten:pts, kosten:o.kosten || '', notitie:o.notitie || '', vorige_volgende:t.volgende || '', vorige_laatst:t.laatst_gedaan || ''};
+  act([{op:'update', tab:'onderhoud', id:t.id, fields:f}, {op:'add', tab:'onderhoudlog', row:row}, logOp('onderhoud', wie + ' deed: ' + t.titel + (pts ? ' (+' + pts + ')' : ''))],
+    '✅ +' + pts + (wie === 'Samen' ? ' voor jullie allebei' : ' punten') + (nx ? ' · volgende keer ' + fmtD(nx) : ''), 110);
+}
+function ohUndo(t){
+  var l = ohHist(t.id)[0]; if (!l) return;
+  var f = {volgende:l.vorige_volgende || '', laatst_gedaan:l.vorige_laatst || ''}; if (String(t.actief).toLowerCase() === 'klaar') f.actief = 'ja';
+  act([{op:'remove', tab:'onderhoudlog', id:l.id}, {op:'update', tab:'onderhoud', id:t.id, fields:f}, logOp('heropend', me() + ' zette terug: ' + t.titel)], 'Teruggezet');
+}
+function ohSnooze(t, d, label){
+  act([{op:'update', tab:'onderhoud', id:t.id, fields:{volgende:ymd(d)}}], '⏰ ' + t.titel + ' → ' + (label || fmtD(d, true)));
+}
+
+function ohOpen(id){
+  var t = ohById(id); if (!t) return;
+  var i = ohInfo(t, today0()), H = ohHist(t.id), last = pd(t.laatst_gedaan), act0 = String(t.actief || 'ja').toLowerCase() || 'ja';
+  var bg = sheet('<div class="flex" style="gap:12px;align-items:flex-start"><div class="ic" style="font-size:26px;width:50px;height:50px;border-radius:16px;background:var(--card2);display:grid;place-items:center;flex-shrink:0">' + i.cat.em + '</div><div style="min-width:0"><h2 style="margin:2px 0 4px">' + esc(t.titel) + '</h2><div class="small muted">' + esc(i.cat.naam) + ' · ' + esc(ohFreq(t)) + '</div></div></div>' +
+    '<div class="meta" style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0">' + (act0 === 'ja' ? '<span class="pill ' + stPill(i.st) + '">' + esc(ohWhen(i)) + '</span>' : '<span class="pill">' + (act0 === 'klaar' ? 'afgerond' : 'staat uit') + '</span>') + whoPill(t.wie) + '<span class="pill xp">+' + num(t.punten) + ' punten</span>' + (t.verplicht === 'ja' ? '<span class="pill purple">🛡️ belangrijk</span>' : '') + (t.onderdeel ? '<span class="pill">📍 ' + esc(t.onderdeel) + '</span>' : '') + '</div>' +
+    '<div class="metrics"><div class="metric" style="background:var(--card2)"><div class="small muted">Volgende keer</div><div class="v" style="font-size:16px">' + (i.V ? fmtD(i.V, true) : '–') + '</div></div><div class="metric" style="background:var(--card2)"><div class="small muted">Laatst gedaan</div><div class="v" style="font-size:16px">' + (last ? fmtD(last) + (H[0] ? ' · ' + esc(H[0].wie) : '') : 'nog nooit') + '</div></div></div>' +
+    (t.notitie ? '<div class="note">💡 ' + esc(t.notitie) + '</div>' : '') + (t.benodigdheden ? '<div class="note">🧺 <b>Nodig:</b> ' + esc(t.benodigdheden) + '</div>' : '') +
+    (act0 === 'ja' ? '<button class="btn green full" id="oo-done" style="margin-top:6px">✅ Gedaan</button><div class="grid2" style="margin-top:10px"><button class="btn" id="oo-snooze">⏰ Later</button><button class="btn" id="oo-edit">✏️ Aanpassen</button></div>' :
+      '<button class="btn primary full" id="oo-on" style="margin-top:6px">Weer aanzetten</button><button class="btn full" id="oo-edit" style="margin-top:10px">✏️ Aanpassen</button>') +
+    (H.length ? '<div class="section">Geschiedenis</div><div class="list">' + H.slice(0, 6).map(function(l, k){ return '<div class="item"><div class="ic" style="width:34px;height:34px;font-size:15px">✅</div><div class="grow"><div class="small">' + fmtD(pd(l.datum), true) + ' · ' + esc(l.wie) + (num(l.kosten) ? ' · ' + E(num(l.kosten)) : '') + '</div>' + (l.notitie ? '<div class="tiny muted">' + esc(l.notitie) + '</div>' : '') + '</div>' + (k === 0 ? '<button class="btn small" id="oo-undo">Ongedaan</button>' : '') + '</div>'; }).join('') + '</div>' : ''));
+  var on = function(sel, fn){ var b = bg.querySelector(sel); if (b) b.onclick = fn; };
+  on('#oo-done', function(){ ohDoneSheet(t.id); });
+  on('#oo-snooze', function(){ ohSnoozeSheet(t.id); });
+  on('#oo-edit', function(){ ohEditSheet(t.id); });
+  on('#oo-undo', function(){ closeSheet(); ohUndo(t); });
+  on('#oo-on', function(){ closeSheet(); var f = ohFirst(t, today0()); act([{op:'update', tab:'onderhoud', id:t.id, fields:{actief:'ja', volgende:f ? ymd(f) : ''}}], '✅ Staat weer aan'); });
+}
+function ohDoneSheet(id){
+  var t = ohById(id); if (!t) return;
+  var others = D.spelers.filter(function(n){ return n !== me(); });
+  var bg = sheet('<h2>✅ ' + esc(t.titel) + '</h2>' +
+    '<div class="field"><label>Wie heeft het gedaan?</label>' + seg('od-w', [[me(), 'Ik']].concat(others.map(function(n){ return [n, n]; })).concat([['Samen','Samen']]), t.wie === 'Samen' ? 'Samen' : me()) + '</div>' +
+    '<div class="field"><label>Wanneer?</label><input id="od-d" type="date" value="' + ymd(today0()) + '"></div>' +
+    '<div class="field"><label>Notitie (mag leeg)</label><input id="od-n" placeholder="' + esc(/meter/i.test(t.titel) ? 'bijv. gas 1234, stroom 5678' : /schilder|beits|verf/i.test(t.titel) ? 'bijv. verf en kleurcode' : 'bijv. wat je zag of deed') + '"></div>' +
+    '<div class="field"><label>Kosten (mag leeg)</label><input id="od-k" type="number" inputmode="decimal" placeholder="€ 0"></div>' +
+    '<div class="small muted" id="od-nx" style="margin-bottom:12px"></div><button class="btn green full" id="od-go">Opslaan</button>');
+  segPick(bg, '#od-w');
+  var upd = function(){ var d = pd(bg.querySelector('#od-d').value) || today0(), nx = t.eenheid === 'eenmalig' || t.eenheid === 'ooit' ? null : ohNext(t, d); bg.querySelector('#od-nx').textContent = nx ? 'Volgende keer: ' + fmtD(nx, true) + ' (' + relDays(ddiff(today0(), nx)) + ')' : 'Deze klus is daarna af.'; };
+  bg.querySelector('#od-d').onchange = upd; upd();
+  bg.querySelector('#od-go').onclick = function(){ var o = {wie:segVal(bg, '#od-w') || me(), datum:bg.querySelector('#od-d').value, notitie:bg.querySelector('#od-n').value.trim(), kosten:amt(bg.querySelector('#od-k').value) || ''}; closeSheet(); ohDo(t, o); };
+}
+function ohSnoozeSheet(id){
+  var t = ohById(id); if (!t) return;
+  var T = today0(), ms = t.eenheid === 'seizoen' ? parseMonths(t.maanden) : [], nx = ms.length ? ohNext(t, T) : null;
+  var opts = [['1', 'Morgen', addD(T, 1)], ['7', 'Over 1 week', addD(T, 7)], ['14', 'Over 2 weken', addD(T, 14)], ['30', 'Over 1 maand', addM(T, 1)]];
+  if (nx) opts.push(['s', 'Dit seizoen overslaan', nx]);
+  var bg = sheet('<h2>⏰ Later doen</h2><div class="small muted" style="margin-bottom:12px">' + esc(t.titel) + '</div><div class="list">' + opts.map(function(o){ return '<button class="item" style="width:100%;text-align:left" data-v="' + o[0] + '"><div class="grow"><div style="font-weight:650">' + o[1] + '</div><div class="tiny muted">' + fmtD(o[2], true) + '</div></div><span class="muted">›</span></button>'; }).join('') + '</div>' +
+    '<div class="field" style="margin-top:12px"><label>Of kies een datum</label><input id="os-d" type="date" value="' + ymd(addD(T, 7)) + '"></div><button class="btn primary full" id="os-go">Zet op deze datum</button>');
+  bg.querySelectorAll('[data-v]').forEach(function(b){ b.onclick = function(){ var o = opts.filter(function(x){ return x[0] === b.dataset.v; })[0]; closeSheet(); ohSnooze(t, o[2], o[1].toLowerCase()); }; });
+  bg.querySelector('#os-go').onclick = function(){ var d = pd(bg.querySelector('#os-d').value); if (!d) return toast('Kies een datum'); closeSheet(); ohSnooze(t, d); };
+}
+function ohEditSheet(id, preset){
+  var t = id ? ohById(id) : null, isNew = !t;
+  t = t || Object.assign({titel:'', categorie:ohCat !== 'alles' ? ohCat : 'Klussen', wie:me(), elke:3, eenheid:'maand', maanden:'', punten:10, verplicht:'nee', onderdeel:'', notitie:'', benodigdheden:'', volgende:'', laatst_gedaan:''}, preset || {});
+  var mode = t.eenheid === 'seizoen' || t.eenheid === 'eenmalig' || t.eenheid === 'ooit' ? t.eenheid : 'interval';
+  var ms = parseMonths(t.maanden), cur = pd(t.volgende);
+  var bg = sheet('<h2>' + (isNew ? '＋ Nieuwe taak' : '✏️ Taak aanpassen') + '</h2>' +
+    '<div class="field"><label>Wat moet er gebeuren?</label><input id="oe-t" value="' + esc(t.titel) + '" placeholder="bijv. dakraam schoonmaken"></div>' +
+    '<div class="field"><label>Categorie</label>' + seg('oe-c', OCATS.map(function(k){ return [k[0], k[1] + ' ' + k[0]]; }), ocat(t.categorie).id) + '</div>' +
+    '<div class="field"><label>Hoe vaak?</label>' + seg('oe-m', [['interval','Elke …'],['seizoen','In maanden'],['eenmalig','Eén keer'],['ooit','Ooit']], mode) + '</div>' +
+    '<div class="field" id="oe-iv"><div class="grid2" style="grid-template-columns:90px 1fr"><input id="oe-e" type="number" inputmode="numeric" min="1" value="' + Math.max(1, num(t.elke, 1)) + '">' + seg('oe-u', [['week','weken'],['maand','maanden'],['jaar','jaar']], ['week','maand','jaar'].indexOf(t.eenheid) >= 0 ? t.eenheid : 'maand') + '</div></div>' +
+    '<div class="field" id="oe-sz"><div class="months">' + MKORT.map(function(m, k){ return '<button data-m="' + (k + 1) + '" class="' + (ms.indexOf(k + 1) >= 0 ? 'on' : '') + '">' + m + '</button>'; }).join('') + '</div><div class="tiny muted" style="margin-top:6px">Kies de maand(en) waarin het moet. Aaneengesloten maanden tellen als één periode.</div></div>' +
+    '<div class="field" id="oe-ld"><label>Laatst gedaan (mag leeg)</label><input id="oe-l" type="date" value="' + esc(t.laatst_gedaan || '') + '"></div>' +
+    '<div class="field" id="oe-vd"><label>Volgende keer</label><input id="oe-v" type="date" value="' + (cur ? ymd(cur) : '') + '"><div class="tiny muted" id="oe-vh" style="margin-top:6px"></div></div>' +
+    '<div class="field"><label>Wie doet het?</label>' + seg('oe-w', D.spelers.map(function(n){ return [n, n]; }).concat([['Samen','Samen']]), t.wie || 'Samen') + '</div>' +
+    '<div class="field"><label>Punten</label>' + seg('oe-p', [[5,'5'],[10,'10'],[20,'20'],[30,'30'],[50,'50']], num(t.punten, 10)) + '</div>' +
+    '<div class="field"><label>Belangrijk (veiligheid of schade)?</label>' + seg('oe-b', [['nee','Nee'],['ja','Ja 🛡️']], t.verplicht === 'ja' ? 'ja' : 'nee') + '</div>' +
+    '<div class="field"><label>Waar in huis (mag leeg)</label><input id="oe-o" value="' + esc(t.onderdeel || '') + '" placeholder="bijv. voorgevel, badkamer, tuinhuis"></div>' +
+    '<div class="field"><label>Uitleg of tip (mag leeg)</label><textarea id="oe-n" rows="2">' + esc(t.notitie || '') + '</textarea></div>' +
+    '<div class="field"><label>Wat heb je nodig? (mag leeg)</label><input id="oe-k" value="' + esc(t.benodigdheden || '') + '" placeholder="bijv. ladder, kitspuit"></div>' +
+    '<button class="btn primary full" id="oe-go">Opslaan</button>' + (isNew ? '' : '<div class="grid2" style="margin-top:10px"><button class="btn" id="oe-off">Uitzetten</button><button class="btn red" id="oe-del">Verwijderen</button></div>'));
+  segPick(bg, '#oe-c'); segPick(bg, '#oe-w'); segPick(bg, '#oe-p'); segPick(bg, '#oe-b');
+  var vTouched = false;
+  var draft = function(){
+    var m = segVal(bg, '#oe-m'), x = {id:t.id || 'nieuw', titel:bg.querySelector('#oe-t').value, elke:Math.max(1, num(bg.querySelector('#oe-e').value, 1)), eenheid:m === 'interval' ? segVal(bg, '#oe-u') : m,
+      maanden:Array.prototype.map.call(bg.querySelectorAll('#oe-sz button.on'), function(b){ return b.dataset.m; }).join(',')};
+    return x;
+  };
+  var refreshF = function(fromLast, recalc){
+    var x = draft(), m = segVal(bg, '#oe-m');
+    bg.querySelector('#oe-iv').style.display = m === 'interval' ? '' : 'none';
+    bg.querySelector('#oe-sz').style.display = m === 'seizoen' ? '' : 'none';
+    bg.querySelector('#oe-ld').style.display = m === 'interval' || m === 'seizoen' ? '' : 'none';
+    bg.querySelector('#oe-vd').style.display = m === 'ooit' ? 'none' : '';
+    bg.querySelector('#oe-vd label').textContent = m === 'eenmalig' ? 'Wanneer? (mag leeg)' : 'Volgende keer';
+    var vi = bg.querySelector('#oe-v'), L = pd(bg.querySelector('#oe-l').value), hint = bg.querySelector('#oe-vh');
+    if ((m === 'interval' || m === 'seizoen') && (fromLast || recalc || !vTouched)) {
+      var keep = !isNew && cur && m === mode && !recalc;
+      var nv = L && (fromLast || !keep) ? ohNext(x, L) : keep ? cur : (m === 'seizoen' ? ohFirst(x, today0()) : today0());
+      if (m === 'seizoen' && !x.maanden) nv = null;
+      if (nv) vi.value = ymd(nv);
+    }
+    var vd = pd(vi.value); hint.textContent = vd && m !== 'ooit' ? fmtD(vd, true) + ' · ' + relDays(ddiff(today0(), vd)) + (m === 'seizoen' && x.maanden ? ', daarna ' + ohFreq(x) : '') : '';
+  };
+  segPick(bg, '#oe-m', function(){ vTouched = false; refreshF(false, true); }); segPick(bg, '#oe-u', function(){ if (!vTouched) refreshF(true); });
+  bg.querySelector('#oe-e').oninput = function(){ if (!vTouched) refreshF(true); };
+  bg.querySelectorAll('#oe-sz button').forEach(function(b){ b.onclick = function(){ b.classList.toggle('on'); vTouched = false; refreshF(true, true); }; });
+  bg.querySelector('#oe-l').onchange = function(){ vTouched = false; refreshF(true); };
+  bg.querySelector('#oe-v').onchange = function(){ vTouched = true; refreshF(); };
+  refreshF(false, false);
+  bg.querySelector('#oe-go').onclick = function(){
+    var x = draft(), m = segVal(bg, '#oe-m'), title = x.titel.trim();
+    if (!title) return toast('Geef de taak een naam');
+    if (m === 'seizoen' && !x.maanden) return toast('Kies minstens één maand');
+    var f = {titel:title, categorie:segVal(bg, '#oe-c') || 'Klussen', wie:segVal(bg, '#oe-w') || 'Samen', elke:m === 'interval' ? x.elke : 1, eenheid:x.eenheid, maanden:m === 'seizoen' ? x.maanden : '',
+      volgende:m === 'ooit' ? '' : (bg.querySelector('#oe-v').value || ''), laatst_gedaan:m === 'interval' || m === 'seizoen' ? bg.querySelector('#oe-l').value : (t.laatst_gedaan || ''),
+      punten:Number(segVal(bg, '#oe-p')) || 10, verplicht:segVal(bg, '#oe-b') || 'nee', onderdeel:bg.querySelector('#oe-o').value.trim(), notitie:bg.querySelector('#oe-n').value.trim(), benodigdheden:bg.querySelector('#oe-k').value.trim()};
+    if ((m === 'interval' || m === 'seizoen') && !f.volgende) { var fx = ohFirst(f, today0()); f.volgende = fx ? ymd(fx) : ''; }
+    closeSheet();
+    if (isNew) { f.id = uid('o'); f.actief = 'ja'; f.gemaakt_op = ymd(today0()); f.herinner_dagen = ''; act([{op:'add', tab:'onderhoud', row:f}, logOp('taak', me() + ' maakte onderhoudstaak: ' + title)], '🛠️ Taak toegevoegd'); }
+    else { if (String(t.actief).toLowerCase() === 'klaar' && f.volgende) f.actief = 'ja'; act([{op:'update', tab:'onderhoud', id:t.id, fields:f}], 'Opgeslagen'); }
+  };
+  var off = bg.querySelector('#oe-off'), del = bg.querySelector('#oe-del');
+  if (off) off.onclick = function(){ closeSheet(); act([{op:'update', tab:'onderhoud', id:t.id, fields:{actief:'nee'}}], 'Uitgezet. Je vindt hem terug bij Suggesties.'); };
+  if (del) del.onclick = function(){ if (!confirm('"' + t.titel + '" helemaal verwijderen?')) return; closeSheet(); act([{op:'remove', tab:'onderhoud', id:t.id}, logOp('verwijderd', me() + ' verwijderde onderhoudstaak: ' + t.titel)], 'Verwijderd'); };
+  if (isNew) setTimeout(function(){ bg.querySelector('#oe-t').focus(); }, 250);
+}
+function ohSuggSheet(){
+  var off = (state.onderhoud || []).filter(function(t){ return String(t.actief).toLowerCase() === 'nee'; });
+  var bg = sheet('<h2>💡 Suggesties</h2><div class="small muted" style="margin-bottom:12px">Klussen die nu uit staan, bijvoorbeeld omdat niet elk huis een vloerverwarming of zonnepanelen heeft. Zet aan wat bij jullie huis past.</div>' +
+    (off.length ? '<div class="list">' + off.map(function(t){ var c = ocat(t.categorie); return '<div class="item"><div class="ic" style="width:36px;height:36px;font-size:18px">' + c.em + '</div><div class="grow"><div class="small" style="font-weight:650">' + esc(t.titel) + '</div><div class="tiny muted">' + esc(ohFreq(t)) + '</div></div><button class="btn small green" data-on="' + esc(t.id) + '">Aanzetten</button></div>'; }).join('') + '</div>' : '<div class="empty">Alles staat al aan.</div>'));
+  bg.querySelectorAll('[data-on]').forEach(function(b){ b.onclick = function(){ var t = ohById(b.dataset.on); var f = ohFirst(t, today0()); b.disabled = true; b.textContent = '✓'; act([{op:'update', tab:'onderhoud', id:t.id, fields:{actief:'ja', volgende:f ? ymd(f) : ''}}], '✅ ' + t.titel + ' staat aan'); }; });
+}
+
+// ---------- Afval-acties ----------
+function afvalSetOut(){
+  var an = afvalNext(); if (!an) return;
+  var ops = an.items.filter(function(o){ return !afvalOut(o); }).map(function(o){ return {op:'add', tab:'onderhoudlog', row:{id:uid('l'), datum:ymd(today0()), taak_id:afvalKey(o), titel:'Buiten gezet: ' + o.b.soort, wie:me(), punten:0, kosten:'', notitie:'', vorige_volgende:'', vorige_laatst:''}}; });
+  if (ops.length) act(ops, '🗑️ Top, staat buiten');
+}
+function afvalEditSheet(id){
+  var b = (state.afval || []).filter(function(x){ return String(x.id) === String(id); })[0], isNew = !b;
+  b = b || {soort:'', emoji:'🗑️', eerste_datum:'', elke_weken:2, wie:'afwisselend', actief:'ja'};
+  var whoOpts = D.spelers.map(function(n){ return [n, n]; }).concat([['Samen','Samen'],['afwisselend','Om en om']]);
+  var bg = sheet('<h2>' + (isNew ? '🗑️ Nieuwe bak of zak' : esc((b.emoji || '') + ' ' + b.soort)) + '</h2>' +
+    '<div class="grid2" style="grid-template-columns:70px 1fr"><div class="field"><label>Emoji</label><input id="ae-em" value="' + esc(b.emoji || '🗑️') + '"></div><div class="field"><label>Naam</label><input id="ae-s" value="' + esc(b.soort) + '" placeholder="bijv. textiel"></div></div>' +
+    '<div class="field"><label>Eerstvolgende ophaaldag</label><input id="ae-d" type="date" value="' + esc(b.eerste_datum || '') + '"></div>' +
+    '<div class="field"><label>Hoe vaak?</label>' + seg('ae-n', [[1,'Elke week'],[2,'Om de week'],[3,'Elke 3 wk'],[4,'Elke 4 wk']], Math.max(1, num(b.elke_weken, 2))) + '</div>' +
+    '<div class="field"><label>Wie zet hem buiten?</label>' + seg('ae-w', whoOpts, String(b.wie || 'afwisselend')) + '</div>' +
+    (isNew ? '' : '<div class="field"><label>Actief</label>' + seg('ae-a', [['ja','Ja'],['nee','Nee']], String(b.actief || 'ja').toLowerCase() === 'nee' ? 'nee' : 'ja') + '</div>') +
+    '<button class="btn primary full" id="ae-go">Opslaan</button>' + (isNew ? '' : '<button class="btn red full" style="margin-top:10px" id="ae-del">Verwijderen</button>'));
+  segPick(bg, '#ae-n'); segPick(bg, '#ae-w'); segPick(bg, '#ae-a');
+  bg.querySelector('#ae-go').onclick = function(){
+    var s = bg.querySelector('#ae-s').value.trim(); if (!s) return toast('Geef een naam');
+    var f = {soort:s, emoji:bg.querySelector('#ae-em').value.trim() || '🗑️', eerste_datum:bg.querySelector('#ae-d').value, elke_weken:Number(segVal(bg, '#ae-n')) || 2, wie:segVal(bg, '#ae-w') || 'afwisselend'};
+    if (!isNew) f.actief = segVal(bg, '#ae-a') || 'ja';
+    closeSheet();
+    if (isNew) { f.id = uid('b'); f.actief = 'ja'; f.afwijkingen = ''; f.notitie = ''; act([{op:'add', tab:'afval', row:f}], '🗑️ Toegevoegd'); }
+    else act([{op:'update', tab:'afval', id:b.id, fields:f}], 'Opgeslagen');
+  };
+  var del = bg.querySelector('#ae-del'); if (del) del.onclick = function(){ if (!confirm(b.soort + ' verwijderen?')) return; closeSheet(); act([{op:'remove', tab:'afval', id:b.id}], 'Verwijderd'); };
+}
+function afvalMoveSheet(id, orig){
+  var b = (state.afval || []).filter(function(x){ return String(x.id) === String(id); })[0]; if (!b) return;
+  var mv = {}; String(b.afwijkingen || '').split(/[;\n]+/).forEach(function(p){ var kv = p.split('>'); if (kv.length === 2 && kv[0].trim()) mv[kv[0].trim()] = kv[1].trim(); });
+  var curv = mv[orig], mode = curv === undefined ? 'normaal' : curv === 'x' ? 'vervalt' : 'verplaatst', od = pd(orig);
+  var bg = sheet('<h2>' + esc((b.emoji || '') + ' ' + b.soort) + '</h2><div class="small muted" style="margin-bottom:12px">Normaal op ' + DAGL[od.getDay()] + ' ' + fmtD(od) + '</div>' +
+    '<div class="field">' + seg('am-m', [['normaal','Gewoon'],['verplaatst','Verplaatst'],['vervalt','Vervalt']], mode) + '</div>' +
+    '<div class="field" id="am-dw"><label>Nieuwe datum</label><input id="am-d" type="date" value="' + esc(mode === 'verplaatst' ? curv : ymd(addD(od, 1))) + '"></div>' +
+    '<button class="btn primary full" id="am-go">Opslaan</button>');
+  var sh = function(v){ bg.querySelector('#am-dw').style.display = v === 'verplaatst' ? '' : 'none'; };
+  segPick(bg, '#am-m', sh); sh(mode);
+  bg.querySelector('#am-go').onclick = function(){
+    var m = segVal(bg, '#am-m'); delete mv[orig];
+    if (m === 'vervalt') mv[orig] = 'x';
+    if (m === 'verplaatst') { var nd = bg.querySelector('#am-d').value; if (!pd(nd)) return toast('Kies een datum'); mv[orig] = nd; }
+    var str = Object.keys(mv).sort().filter(function(k){ return pd(k) && ddiff(pd(k), today0()) < 60; }).map(function(k){ return k + '>' + mv[k]; }).join(';');
+    closeSheet(); act([{op:'update', tab:'afval', id:b.id, fields:{afwijkingen:str}}], 'Opgeslagen');
+  };
+}
+
+// ---------- Verbouwing en huisboek ----------
+function vbSheet(id){
+  var v = (state.verbouwingen || []).filter(function(x){ return String(x.id) === String(id); })[0], isNew = !v;
+  v = v || {titel:'', status:'Klaar', datum:ymd(today0()), onderdeel:'', door:'', kosten:'', garantie_tot:'', materialen:'', link:'', notitie:''};
+  var bg = sheet('<h2>' + (isNew ? '🏗️ Verbouwing toevoegen' : '🏗️ ' + esc(v.titel)) + '</h2>' +
+    '<div class="field"><label>Wat is er gedaan?</label><input id="vb-t" value="' + esc(v.titel) + '" placeholder="bijv. nieuwe kozijnen achtergevel"></div>' +
+    '<div class="field"><label>Status</label>' + seg('vb-s', [['Gepland','Gepland'],['Bezig','Bezig'],['Klaar','Klaar']], v.status || 'Gepland') + '</div>' +
+    '<div class="grid2"><div class="field"><label>Datum (klaar)</label><input id="vb-d" type="date" value="' + esc(String(v.datum || '').slice(0, 10)) + '"></div><div class="field"><label>Kosten</label><input id="vb-k" type="number" inputmode="decimal" value="' + (num(v.kosten) || '') + '" placeholder="€"></div></div>' +
+    '<div class="grid2"><div class="field"><label>Waar</label><input id="vb-o" value="' + esc(v.onderdeel || '') + '" placeholder="bijv. badkamer"></div><div class="field"><label>Door wie</label><input id="vb-w" value="' + esc(v.door || '') + '" placeholder="Zelf of bedrijf"></div></div>' +
+    '<div class="field"><label>Garantie tot (mag leeg)</label><input id="vb-g" type="date" value="' + esc(v.garantie_tot || '') + '"></div>' +
+    '<div class="field"><label>Materialen</label><textarea id="vb-m" rows="2" placeholder="bijv. verf + kleurcode, tegels 60×60, merk kozijnen">' + esc(v.materialen || '') + '</textarea></div>' +
+    '<div class="field"><label>Link naar foto\'s of factuur (mag leeg)</label><input id="vb-l" value="' + esc(v.link || '') + '" placeholder="https://…" autocapitalize="off"></div>' +
+    '<div class="field"><label>Notitie</label><textarea id="vb-n" rows="2" placeholder="bijv. waar leidingen lopen, wat er nog moet">' + esc(v.notitie || '') + '</textarea></div>' +
+    (v.link ? '<a class="btn full" data-a="ext" href="' + esc(v.link) + '" target="_blank" rel="noopener" style="margin-bottom:10px">🔗 Foto\'s of factuur openen</a>' : '') +
+    '<button class="btn primary full" id="vb-go">Opslaan</button>' + (isNew ? '' : '<button class="btn red full" style="margin-top:10px" id="vb-del">Verwijderen</button>'));
+  segPick(bg, '#vb-s');
+  bg.querySelector('#vb-go').onclick = function(){
+    var t = bg.querySelector('#vb-t').value.trim(); if (!t) return toast('Geef een omschrijving');
+    var f = {titel:t, status:segVal(bg, '#vb-s') || 'Gepland', datum:bg.querySelector('#vb-d').value, kosten:amt(bg.querySelector('#vb-k').value) || '', onderdeel:bg.querySelector('#vb-o').value.trim(), door:bg.querySelector('#vb-w').value.trim(),
+      garantie_tot:bg.querySelector('#vb-g').value, materialen:bg.querySelector('#vb-m').value.trim(), link:bg.querySelector('#vb-l').value.trim(), notitie:bg.querySelector('#vb-n').value.trim()};
+    closeSheet();
+    if (isNew) { f.id = uid('v'); f.gemaakt_op = ymd(today0()); act([{op:'add', tab:'verbouwingen', row:f}, logOp('verbouwing', me() + ' zette in het logboek: ' + t)], '🏗️ Opgeslagen', f.status === 'Klaar' ? 90 : 0); }
+    else act([{op:'update', tab:'verbouwingen', id:v.id, fields:f}].concat(f.status === 'Klaar' && v.status !== 'Klaar' ? [logOp('verbouwing', me() + ': ' + t + ' is klaar')] : []), 'Opgeslagen', f.status === 'Klaar' && v.status !== 'Klaar' ? 160 : 0);
+  };
+  var del = bg.querySelector('#vb-del'); if (del) del.onclick = function(){ if (!confirm('"' + v.titel + '" verwijderen?')) return; closeSheet(); act([{op:'remove', tab:'verbouwingen', id:v.id}], 'Verwijderd'); };
+}
+function hbSheet(id, soort){
+  var b = (state.huisboek || []).filter(function(x){ return String(x.id) === String(id); })[0], isNew = !b;
+  b = b || {soort:soort || (hbSoort !== 'alles' ? hbSoort : 'Apparaat'), naam:'', details:'', ruimte:'', datum:'', einddatum:'', telefoon:'', link:'', notitie:''};
+  var bg = sheet('<h2>' + (isNew ? '📒 Toevoegen aan huisboek' : '📒 ' + esc(b.naam)) + '</h2>' +
+    '<div class="field"><label>Soort</label>' + seg('hb-s', HBORDER.map(function(s){ return [s, HB[s][0] + ' ' + s]; }), HB[b.soort] ? b.soort : 'Document') + '</div>' +
+    '<div class="field"><label>Naam</label><input id="hb-n" value="' + esc(b.naam) + '"></div>' +
+    '<div class="field"><label id="hb-dl">Details</label><input id="hb-d" value="' + esc(b.details || '') + '"></div>' +
+    '<div class="field"><label>Ruimte of plek (mag leeg)</label><input id="hb-r" value="' + esc(b.ruimte || '') + '" placeholder="bijv. zolder, woonkamer"></div>' +
+    '<div class="grid2"><div class="field" id="hb-dw"><label id="hb-tl">Datum</label><input id="hb-t" type="date" value="' + esc(b.datum || '') + '"></div><div class="field" id="hb-ew"><label id="hb-el">Einddatum</label><input id="hb-e" type="date" value="' + esc(b.einddatum || '') + '"></div></div>' +
+    '<div class="field" id="hb-pw"><label>Telefoon</label><input id="hb-p" type="tel" value="' + esc(b.telefoon || '') + '"></div>' +
+    '<div class="field"><label>Link (handleiding, website, document)</label><input id="hb-l" value="' + esc(b.link || '') + '" placeholder="https://…" autocapitalize="off"></div>' +
+    '<div class="field"><label>Notitie</label><textarea id="hb-x" rows="2">' + esc(b.notitie || '') + '</textarea></div>' +
+    '<button class="btn primary full" id="hb-go">Opslaan</button>' + (isNew ? '' : '<button class="btn red full" style="margin-top:10px" id="hb-del">Verwijderen</button>'));
+  var sh = function(s){
+    var M = HB[s] || HB.Document;
+    bg.querySelector('#hb-dl').textContent = M[2];
+    bg.querySelector('#hb-dw').style.display = M[3] ? '' : 'none'; bg.querySelector('#hb-tl').textContent = M[3] || 'Datum';
+    bg.querySelector('#hb-ew').style.display = M[4] ? '' : 'none'; bg.querySelector('#hb-el').textContent = M[4] || 'Einddatum';
+    bg.querySelector('#hb-pw').style.display = s === 'Contact' ? '' : 'none';
+    bg.querySelector('#hb-n').placeholder = {Apparaat:'bijv. CV-ketel', Materiaal:'bijv. verf kozijnen buiten', Maat:'bijv. raam slaapkamer', Contact:'bijv. Jan de loodgieter', Document:'bijv. energiecontract'}[s] || '';
+  };
+  segPick(bg, '#hb-s', sh); sh(segVal(bg, '#hb-s'));
+  bg.querySelector('#hb-go').onclick = function(){
+    var n = bg.querySelector('#hb-n').value.trim(); if (!n) return toast('Geef een naam');
+    var s = segVal(bg, '#hb-s'), M = HB[s];
+    var f = {soort:s, naam:n, details:bg.querySelector('#hb-d').value.trim(), ruimte:bg.querySelector('#hb-r').value.trim(), datum:M[3] ? bg.querySelector('#hb-t').value : '', einddatum:M[4] ? bg.querySelector('#hb-e').value : '',
+      telefoon:s === 'Contact' ? bg.querySelector('#hb-p').value.trim() : '', link:bg.querySelector('#hb-l').value.trim(), notitie:bg.querySelector('#hb-x').value.trim()};
+    closeSheet();
+    if (isNew) { f.id = uid('b'); act([{op:'add', tab:'huisboek', row:f}], '📒 Opgeslagen'); } else act([{op:'update', tab:'huisboek', id:b.id, fields:f}], 'Opgeslagen');
+  };
+  var del = bg.querySelector('#hb-del'); if (del) del.onclick = function(){ if (!confirm('"' + b.naam + '" verwijderen?')) return; closeSheet(); act([{op:'remove', tab:'huisboek', id:b.id}], 'Verwijderd'); };
+}
+
+// ---------- Demo-gegevens ----------
+function demoOnderhoud(){
+  var T = today0(), d = function(n){ return ymd(addD(T, n)); };
+  var rows = ohSeedRows(['Auke', 'Cynthia'], T);
+  var set = function(id, f){ rows.forEach(function(r){ if (r.id === id) Object.keys(f).forEach(function(k){ r[k] = f[k]; }); }); };
+  set('o02', {volgende:d(-3), laatst_gedaan:ymd(addM(addD(T, -3), -1))});
+  set('o31', {volgende:d(-1)});
+  set('o20', {volgende:d(2)});
+  set('o40', {laatst_gedaan:d(-12)}); set('o42', {laatst_gedaan:d(-20)}); set('o76', {laatst_gedaan:d(-9)});
+  rows.push({id:'k1', titel:'Lamp in de gang vervangen', categorie:'Klussen', wie:'Auke', elke:1, eenheid:'ooit', maanden:'', volgende:'', laatst_gedaan:'', punten:10, verplicht:'nee', actief:'ja', onderdeel:'gang', notitie:'', benodigdheden:'', herinner_dagen:'', gemaakt_op:d(-5)});
+  var log = [
+    {id:'l1', datum:d(-20), taak_id:'o42', titel:'Buitenkraan afsluiten en leeg laten lopen', wie:'Auke', punten:5, kosten:'', notitie:'', vorige_volgende:d(-25), vorige_laatst:''},
+    {id:'l2', datum:d(-12), taak_id:'o40', titel:'Dakgoten en regenpijpen schoonmaken', wie:'Auke', punten:20, kosten:'', notitie:'Achter zat de goot vol bladeren', vorige_volgende:d(-25), vorige_laatst:''},
+    {id:'l3', datum:d(-9), taak_id:'o76', titel:'Bladeren ruimen', wie:'Samen', punten:10, kosten:'', notitie:'', vorige_volgende:d(-25), vorige_laatst:''}
+  ];
+  var afval = [
+    {id:'rest', soort:'Restafval', emoji:'⚫', eerste_datum:d(8), elke_weken:2, wie:'afwisselend', actief:'ja', afwijkingen:'', notitie:''},
+    {id:'gft', soort:'GFT', emoji:'🟢', eerste_datum:d(1), elke_weken:2, wie:'afwisselend', actief:'ja', afwijkingen:'', notitie:''},
+    {id:'pbd', soort:'Plastic, blik en drinkpakken', emoji:'🟠', eerste_datum:d(4), elke_weken:2, wie:'Cynthia', actief:'ja', afwijkingen:'', notitie:''},
+    {id:'papier', soort:'Papier', emoji:'🔵', eerste_datum:d(11), elke_weken:4, wie:'Auke', actief:'ja', afwijkingen:'', notitie:''}
+  ];
+  var verb = [
+    {id:'v1', titel:'Aanbouw', status:'Gepland', datum:'', onderdeel:'Achterkant huis', door:'', kosten:'', garantie_tot:'', materialen:'', link:'', notitie:'', gemaakt_op:d(-30)},
+    {id:'v2', titel:'Tuinhuis / bijgebouw', status:'Gepland', datum:'', onderdeel:'Tuin', door:'', kosten:'', garantie_tot:'', materialen:'', link:'', notitie:'', gemaakt_op:d(-30)},
+    {id:'v3', titel:'Kitnaden badkamer vernieuwd', status:'Klaar', datum:d(-160), onderdeel:'Badkamer', door:'Zelf', kosten:24, garantie_tot:'', materialen:'Sanitairkit wit', link:'', notitie:'', gemaakt_op:d(-160)},
+    {id:'v4', titel:'CV-ketel vervangen', status:'Klaar', datum:d(-300), onderdeel:'Zolder', door:'Installateur', kosten:2450, garantie_tot:d(45), materialen:'', link:'', notitie:'Onderhoudscontract loopt via de installateur', gemaakt_op:d(-300)}
+  ];
+  var boek = [
+    {id:'b1', soort:'Contact', naam:'HVC (afval)', details:'Afvalkalender, grofvuil laten ophalen', ruimte:'', datum:'', einddatum:'', telefoon:'0800-0700', link:'https://www.hvcgroep.nl', notitie:'Grof afval kun je ook gratis zelf wegbrengen: afvalbrengstation Baanhoekweg 8-12 in Dordrecht.'},
+    {id:'b2', soort:'Apparaat', naam:'CV-ketel', details:'Combiketel 28 kW', ruimte:'Zolder', datum:d(-300), einddatum:d(45), telefoon:'', link:'', notitie:''},
+    {id:'b3', soort:'Materiaal', naam:'Verf kozijnen buiten', details:'Dekkend, hoogglans · RAL 9010', ruimte:'Buiten', datum:'', einddatum:'', telefoon:'', link:'', notitie:''},
+    {id:'b4', soort:'Maat', naam:'Raam woonkamer', details:'180 × 140 cm', ruimte:'Woonkamer', datum:'', einddatum:'', telefoon:'', link:'', notitie:''},
+    {id:'b5', soort:'Document', naam:'Energiecontract', details:'Vast tarief, 1 jaar', ruimte:'', datum:d(-320), einddatum:d(40), telefoon:'', link:'', notitie:''}
+  ];
+  return {onderhoud:rows, onderhoudlog:log, afval:afval, verbouwingen:verb, huisboek:boek};
 }
 
 // ---------- Welkom ----------
@@ -1278,19 +2012,26 @@ document.addEventListener('touchmove', function(e){
   if (sw.lock === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) sw.lock = Math.abs(dx) > Math.abs(dy);
   if (!sw.lock) return;
   sw.dx = dx; sw.el.style.transform = 'translateX(' + dx + 'px)';
-  sw.el.style.background = dx > 60 ? 'rgba(61,220,151,.18)' : dx < -60 ? 'rgba(90,169,255,.18)' : '';
+  sw.el.style.background = dx > 60 ? 'rgba(61,220,151,.18)' : dx < -60 ? (sw.el.dataset.swipe === 'oh' ? 'rgba(255,209,102,.18)' : 'rgba(90,169,255,.18)') : '';
 }, {passive:true});
 document.addEventListener('touchend', function(){
   if (!sw) return; var s = sw; sw = null;
   s.el.style.transform = ''; s.el.style.background = '';
+  if (s.el.dataset.swipe === 'oh') { var ot = ohById(s.el.dataset.id); if (ot && s.dx > 90) ohDo(ot); else if (ot && s.dx < -90) ohSnooze(ot, addD(today0(), 7), 'over 1 week'); sw = null; return; }
   if (s.dx > 90) wtDone(s.el.dataset.id, s.el.dataset.w, s.el.dataset.type);
   else if (s.dx < -90 && s.el.dataset.type !== 'inhaal') wtGive(s.el.dataset.id, s.el.dataset.w);
 });
 
 // ================= Klikken =================
 document.addEventListener('click', function(e){
-  var el = e.target.closest('[data-tab],[data-a],[data-who],[data-bf],[data-tw],[data-mon],[data-cmp]'); if (!el) return;
+  var el = e.target.closest('[data-tab],[data-a],[data-who],[data-bf],[data-tw],[data-mon],[data-cmp],[data-oh],[data-ohc],[data-ohw],[data-ohl],[data-hbs]'); if (!el) return;
+  if (el.dataset.a === 'ext') return;
   if (el.tagName === 'A') e.preventDefault();
+  if (el.dataset.oh) { ohSub = el.dataset.oh; render(); scrollTo(0, 0); return; }
+  if (el.dataset.ohc) { ohCat = el.dataset.ohc; render(); return; }
+  if (el.dataset.ohw) { ohWho = el.dataset.ohw; render(); return; }
+  if (el.dataset.ohl) { ohLog = el.dataset.ohl; render(); return; }
+  if (el.dataset.hbs) { hbSoort = el.dataset.hbs; render(); return; }
   if (el.dataset.tab) { closeSheet(); tab = el.dataset.tab; render(); scrollTo(0, 0); return; }
   if (el.dataset.bf) { bountyFilter = el.dataset.bf; render(); return; }
   if (el.dataset.tw) { taskWho = el.dataset.tw; render(); return; }
@@ -1311,7 +2052,7 @@ document.addEventListener('click', function(e){
   else if (a === 'startpunt') startSheet();
   else if (a === 'log') logSheet();
   else if (a === 'leave') { closeSheet(); cfg = {}; saveCfg(cfg); state = D = null; try { localStorage.removeItem(SEEN_KEY); } catch(x){} render(); }
-  else if (a === 'resetdemo') { closeSheet(); saveJ(DEMO_KEY, demoSeed()); try { localStorage.removeItem(SEEN_KEY); } catch(x){} local = {revealed:{}, dismissed:0}; saveJ(LOCAL_KEY, local); refresh(); toast('Demo opnieuw begonnen'); }
+  else if (a === 'resetdemo') { closeSheet(); saveJ(DEMO_KEY, demoAll()); try { localStorage.removeItem(SEEN_KEY); } catch(x){} local = {revealed:{}, dismissed:0}; saveJ(LOCAL_KEY, local); refresh(); toast('Demo opnieuw begonnen'); }
   else if (a === 'share') {
     var link = document.getElementById('s-link').value;
     if (navigator.share) navigator.share({title:'HuisQuest', text:'Open deze link om mee te doen met HuisQuest', url:link}).catch(function(){});
@@ -1345,6 +2086,22 @@ document.addEventListener('click', function(e){
   else if (a === 'complete') { var t = taskById(id); act([{op:'update', tab:'taken', id:id, fields:{status:'klaar', klaar_door:me(), klaar_op:nowIso(), geclaimd_door:(t && t.geclaimd_door) || me()}}, logOp('klaar', me() + ' vinkte af: ' + taskTitle(id) + ' (+' + (t ? num(t.xp) : 0) + ')')], '✅ +' + (t ? num(t.xp) : 0) + ' punten', 110); }
   else if (a === 'reopen') act([{op:'update', tab:'taken', id:id, fields:{status:'open', klaar_door:'', klaar_op:'', geclaimd_door:''}}, logOp('heropend', me() + ' zette terug: ' + taskTitle(id))], 'Teruggezet');
   else if (a === 'del') { if (confirm('Deze bounty verwijderen?')) act([{op:'remove', tab:'taken', id:id}, logOp('verwijderd', me() + ' verwijderde: ' + taskTitle(id))], 'Verwijderd'); }
+  else if (a === 'ohdone') { var odt = ohById(id); if (odt) ohDo(odt); }
+  else if (a === 'ohopen') ohOpen(id);
+  else if (a === 'ohnew') ohEditSheet('');
+  else if (a === 'ohooit') ohEditSheet('', {eenheid:'ooit', categorie:'Klussen'});
+  else if (a === 'ohsugg') ohSuggSheet();
+  else if (a === 'ohmore') { ohMore = true; render(); }
+  else if (a === 'ohhint') { local.ohHint = 1; saveJ(LOCAL_KEY, local); render(); }
+  else if (a === 'afout') afvalSetOut();
+  else if (a === 'afedit') afvalEditSheet(id);
+  else if (a === 'afadd') afvalEditSheet('');
+  else if (a === 'afmove') afvalMoveSheet(id, el.dataset.d);
+  else if (a === 'afcopy') { var fu = el.dataset.url; if (navigator.clipboard) navigator.clipboard.writeText(fu).then(function(){ toast('Link gekopieerd'); }, function(){ prompt('Kopieer deze link', fu); }); else prompt('Kopieer deze link', fu); }
+  else if (a === 'vbnew') vbSheet('');
+  else if (a === 'vbedit') vbSheet(id);
+  else if (a === 'hbnew') hbSheet('', el.dataset.soort);
+  else if (a === 'hbedit') hbSheet(id);
   else if (a === 'redeem') { var r = (state.beloningen || []).filter(function(x){ return x.id === id; })[0]; act([{op:'add', tab:'ingewisseld', row:{id:uid('i'), beloning_id:id, datum:nowIso(), wie:me()}}, logOp('beloning', me() + ' wisselde in: ' + (r ? r.emoji + ' ' + r.naam : ''))], '🎉 Geniet ervan: ' + (r ? r.naam : ''), 200); }
 });
 function taskById(id){ return (state.taken || []).filter(function(x){ return x.id === id; })[0]; }
