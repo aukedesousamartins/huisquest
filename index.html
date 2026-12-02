@@ -183,8 +183,8 @@ a{color:var(--blue)}
 .months button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
 .stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stat3 .metric .v{font-size:26px}
-.sub{position:sticky;top:var(--safe-t);z-index:15;background:var(--bg);padding:4px 0 10px;margin:-4px 0 2px;box-shadow:0 calc(-1 * var(--safe-t)) 0 var(--bg)}
-.sub .seg button{font-size:13px;padding:9px 4px}
+.subnav{position:sticky;top:var(--safe-t);z-index:15;background:var(--bg);padding:4px 0 10px;margin:-4px 0 2px;box-shadow:0 calc(-1 * var(--safe-t)) 0 var(--bg)}
+.subnav .seg button{font-size:13px;padding:9px 4px}
 .bin{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border-radius:10px;padding:6px 10px;font-weight:700;font-size:14px;margin:8px 6px 0 0}
 .afv{background:linear-gradient(135deg,#14261f,#1b2230)}
 .dayrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -194,6 +194,35 @@ a{color:var(--blue)}
 .mhead{font-size:12px;color:var(--muted);font-weight:750;margin:12px 0 2px;text-transform:uppercase;letter-spacing:.5px}
 .list button.item{background:none;border-bottom:1px solid var(--line);border-radius:0}
 .chips .pill{font-size:11px}
+/* Versie 3 */
+.notepill{margin-top:8px;background:rgba(90,169,255,.12);border-radius:10px;padding:6px 9px;font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.segs{display:grid;grid-template-columns:repeat(5,1fr)}
+.segs button{position:relative;padding:8px 2px 7px;font-size:12px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:2px}
+.segs button b{font-size:18px;font-weight:400}
+.segs .cnt{position:absolute;top:3px;right:4px;min-width:17px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:800;line-height:16px}
+.goal{background:linear-gradient(135deg,#15291f,#1b2233)}
+.road{display:flex;gap:6px;margin-top:12px}
+.road .stop{flex:1;text-align:center;background:var(--card2);border-radius:12px;padding:8px 2px;opacity:.55}
+.road .stop .em{font-size:20px}
+.road .stop.done{opacity:1;background:rgba(61,220,151,.16)}
+.road .stop.now{opacity:1;box-shadow:0 0 0 1.5px var(--gold) inset}
+.tasklist .task{margin-bottom:10px}
+@media (min-width:760px){
+  .app{max-width:980px;padding-left:28px;padding-right:28px}
+  .nav .in{max-width:760px}
+  .nav button{font-size:12px}
+  .sheet{max-width:640px;border-radius:24px;margin-bottom:24px}
+  .tasklist{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tasklist .task{margin-bottom:0}
+  .dash{display:grid;grid-template-columns:1fr 1fr;gap:12px;grid-auto-flow:row dense;align-items:start}
+  .dash>*{grid-column:1/-1;margin-bottom:0!important}
+  .dash>.tiles{grid-column:auto}
+  .dash>.tall{grid-column:2;grid-row:span 3;align-self:stretch}
+  .wide2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  .wide2>*{margin-bottom:0!important}
+  .tile{min-height:140px}
+  .shop{grid-template-columns:repeat(4,1fr)!important}
+}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes up{from{transform:translateY(100%)}to{transform:none}}
 @keyframes drop{from{transform:translate(-50%,20px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
@@ -208,7 +237,7 @@ a{color:var(--blue)}
 'use strict';
 
 // ================= Config & opslag =================
-var CFG_KEY = 'hq_cfg_v1', DEMO_KEY = 'hq_demo_v4', SEEN_KEY = 'hq_seen_v2', LOCAL_KEY = 'hq_local_v2';
+var CFG_KEY = 'hq_cfg_v1', DEMO_KEY = 'hq_demo_v5', SEEN_KEY = 'hq_seen_v2', LOCAL_KEY = 'hq_local_v2';
 function loadJ(k, d){ try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e){ return d; } }
 function saveJ(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 var cfg = loadJ(CFG_KEY, {});
@@ -541,8 +570,8 @@ function demoSeed(){
     stortingen:st,
     taken:[
       t('Taxatie van het huis laten doen', 50, 1, 'klaar', 'Cynthia', 9), t('Hypotheekofferte 20 jaar vast aanvragen', 50, 1, 'klaar', 'Auke', 3),
-      t('Verklaring Erwin + schriftelijke bevestiging bank', 75, 1, 'geclaimd', 'Cynthia'), t('Leningsovereenkomst Erwin bij de notaris', 75, 1),
-      t('Samenlevingscontract en testamenten', 75, 1), t('Architect kiezen', 50, 2), t('Vooroverleg gemeente Dordrecht', 50, 2)
+      t('Offertes schilder vergelijken', 75, 1, 'geclaimd', 'Cynthia'), t('Nieuwe keuken uitzoeken', 75, 1),
+      t('Tuinontwerp maken', 75, 1), t('Architect kiezen', 50, 2), t('Vooroverleg gemeente', 50, 2)
     ],
     beloningen:[
       {id:'uiteten', naam:'Samen uit eten', emoji:'🍝', type:'elke_bedrag', drempel:2500, uitleg:'Elke €2.500 die jullie samen sparen.'},
@@ -560,7 +589,7 @@ function demoSeed(){
     logboek:[{datum:iso(2), wie:'Auke', actie:'opname', tekst:'Auke haalde €40 uit Noodbuffer (impuls)'}, {datum:iso(0), wie:'Cynthia', actie:'klaar', tekst:'Cynthia vinkte af: Boodschappen doen (+15)'}]
   };
 }
-function demoAll(){ return Object.assign(demoSeed(), demoOnderhoud(), demoExtra()); }
+function demoAll(){ return demoRandom(Object.assign(demoSeed(), demoOnderhoud(), demoExtra())); }
 function demoLoad(){ var s = loadJ(DEMO_KEY, null); if (!s) { s = demoAll(); saveJ(DEMO_KEY, s); } return s; }
 function applyOps(S, ops){
   (ops || []).forEach(function(o){
@@ -579,7 +608,7 @@ function api(action, payload){
   if (cfg.demo) return new Promise(function(res){ setTimeout(function(){ var s = demoLoad(); if (action === 'ops') { applyOps(s, payload.ops); saveJ(DEMO_KEY, s); } res(JSON.parse(JSON.stringify(s))); }, 100); });
   return fetch(cfg.url, {method:'POST', body:JSON.stringify({code:cfg.code, who:cfg.who || '', action:action, payload:payload || {}})})
     .then(function(r){ return r.json(); })
-    .then(function(j){ if (!j.ok) throw new Error(j.error || 'Fout'); return j.state; });
+    .then(function(j){ if (!j.ok) throw new Error(j.error || 'Fout'); if (j.rev) lastRev = j.rev; return j.state; });
 }
 function logOp(actie, tekst){ return {op:'add', tab:'logboek', row:{datum:nowIso(), wie:cfg.who, actie:actie, tekst:tekst}}; }
 
@@ -623,7 +652,9 @@ function derive(S){
   // Weektaken
   var wt = (S.weektaken || []).filter(function(t){ return String(t.actief || 'ja').toLowerCase() !== 'nee'; });
   var R = {};
-  (S.afgevinkt || []).forEach(function(a){ var k = a.taak_id + '|' + num(a.week); R[k] = R[k] || {}; R[k][a.type || 'klaar'] = a; });
+  var DL = {};
+  (S.afgevinkt || []).forEach(function(a){ var k = a.taak_id + '|' + num(a.week); if (a.type === 'deels') { (DL[k] = DL[k] || []).push(a); return; } R[k] = R[k] || {}; R[k][a.type || 'klaar'] = a; });
+  var dsum = function(id, w){ var t = 0; (DL[id + '|' + w] || []).forEach(function(a){ t += num(a.procent); }); return Math.min(100, t); };
   var rec = function(id, w){ return R[id + '|' + w] || {}; };
   var sW = function(t){ return wIdx(t.gemaakt_op || now); };
   var due = function(t, w){ var s = sW(t), n = Math.max(1, num(t.elke_weken, 1)); return w >= s && (w - s) % n === 0; };
@@ -631,7 +662,7 @@ function derive(S){
   var weekItems = function(w){
     var out = [];
     wt.forEach(function(t){
-      if (due(t, w)) { var r = rec(t.id, w); out.push({t:t, w:w, owner:ownerOf(t, w), done:r.klaar, pts:num(t.punten), type:r.overgedragen ? 'over' : 'normaal'}); }
+      if (due(t, w)) { var r = rec(t.id, w); out.push({t:t, w:w, owner:ownerOf(t, w), done:r.klaar, pts:num(t.punten), type:r.overgedragen ? 'over' : 'normaal', deels:dsum(t.id, w), deelsList:DL[t.id + '|' + w] || []}); }
       if (due(t, w - 1) && w - 1 > sW(t)) {
         var p = rec(t.id, w - 1);
         if (!p.klaar) out.push({t:t, w:w - 1, owner:other(ownerOf(t, w - 1)), from:ownerOf(t, w - 1), done:p.inhaal, pts:num(t.punten) * 2, type:'inhaal'});
@@ -641,25 +672,29 @@ function derive(S){
   };
 
   // Puntenboek
+  // Taakpunten tellen voor het duel en voor jullie samen-XP. Persoonlijke (winkel)punten komen uit het verschil per week,
+  // kraskaarten en maanddoelen.
+  var DUEL = {taak:1, inhaal:1, gemist:1, bounty:1, onderhoud:1, deels:1}, SPEND = {kras:1, maand:1, maandstraf:1, impuls:1, winkel:1, verschil:1};
   var ev = [];
   var push = function(wie, pts, w, soort, tekst, t){ if (pts) ev.push({wie:wie, pts:pts, w:w, soort:soort, tekst:tekst, t:t ? new Date(t).getTime() : (w != null ? wMonday(w + 1).getTime() - 1 : 0)}); };
   wt.concat((S.weektaken || []).filter(function(t){ return wt.indexOf(t) < 0; })).forEach(function(t){
     var s = sW(t), active = wt.indexOf(t) >= 0;
     for (var w = s; w <= curW; w++) {
       if (!due(t, w)) continue;
-      var r = rec(t.id, w);
-      if (r.klaar) push(r.klaar.wie, num(t.punten), w, 'taak', t.titel, r.klaar.datum);
+      var r = rec(t.id, w), P = num(t.punten), dp = 0;
+      (DL[t.id + '|' + w] || []).forEach(function(a){ var q = Math.round(P * Math.min(100, num(a.procent)) / 100); if (dp + q > P) q = P - dp; dp += q; push(a.wie, q, w, 'deels', t.titel + ' (' + num(a.procent) + '%)', a.datum); });
+      var restP = P - dp;
+      if (r.klaar) push(r.klaar.wie, restP, w, 'taak', t.titel, r.klaar.datum);
       else if (w < curW && w > s && active) {
-        push(ownerOf(t, w), -num(t.punten), w, 'gemist', 'Gemist: ' + t.titel);
-        if (r.inhaal) push(r.inhaal.wie, num(t.punten) * 2, wIdx(r.inhaal.datum), 'inhaal', 'Ingehaald: ' + t.titel, r.inhaal.datum);
+        push(ownerOf(t, w), -restP, w, 'gemist', 'Gemist: ' + t.titel);
+        if (r.inhaal) push(r.inhaal.wie, restP * 2, wIdx(r.inhaal.datum), 'inhaal', 'Ingehaald: ' + t.titel, r.inhaal.datum);
       }
     }
   });
-  (S.taken || []).forEach(function(t){ if (t.status === 'klaar' && t.klaar_door) push(t.klaar_door, num(t.xp), wIdx(t.klaar_op), 'bounty', t.titel, t.klaar_op); });
+  (S.taken || []).forEach(function(t){ if (t.status === 'klaar' && t.klaar_door) { var bp = sum((S.onderhoudlog || []).filter(function(l){ return l.taak_id === 'b:' + t.id; }), function(l){ return num(l.punten); }); push(t.klaar_door, Math.max(0, num(t.xp) - bp), wIdx(t.klaar_op), 'bounty', t.titel, t.klaar_op); } });
   st.forEach(function(s){
     var b = num(s.bedrag);
-    if (b > 0) push(s.wie, Math.floor(b / 10) * pp, wIdx(s.datum), 'storting', 'Storting ' + E(b), s.datum);
-    else if (b < 0 && s.reden === 'impuls') push(s.wie, -num(set.straf_impuls, 30), wIdx(s.datum), 'impuls', 'Impuls-opname ' + E(-b), s.datum);
+    if (b < 0 && s.reden === 'impuls') push(s.wie, -num(set.straf_impuls, 30), wIdx(s.datum), 'impuls', 'Impuls-opname ' + E(-b), s.datum);
   });
   var firstW = Math.min.apply(null, [curW].concat(wt.map(sW)));
   var kras = {};
@@ -671,7 +706,7 @@ function derive(S){
       if (!all) return;
       var pr = PRIZES[hash(w2 + '|' + p) % PRIZES.length];
       kras[w2] = kras[w2] || {}; kras[w2][p] = pr;
-      push(p, pr.pts, w2, 'kras', 'Kraskaart: ' + pr.t);
+      push(p, pr.pts, null, 'kras', 'Kraskaart: ' + pr.t, wMonday(w2 + 1).getTime() - 1);
     });
   }
   for (var mi = startMI; mi < curMI; mi++) {
@@ -689,14 +724,27 @@ function derive(S){
     var t = String(l.datum).length <= 10 ? new Date(String(l.datum) + 'T12:00:00') : new Date(l.datum); if (isNaN(t)) return;
     (l.wie === 'Samen' ? spelers : [l.wie]).forEach(function(n){ push(n, p, wIdx(t), 'onderhoud', l.titel, t); });
   });
-  ev.sort(function(x, y){ return x.t - y.t; });
-  var saldo = {}, weekPts = {}, taskXp = 0;
-  spelers.forEach(function(n){ saldo[n] = 0; });
+  // Duel per week, en het verschil als beloning
+  var weekPts = {}, taskXp = 0;
   ev.forEach(function(e){
-    saldo[e.wie] = (saldo[e.wie] || 0) + e.pts;
-    if (e.w != null) { weekPts[e.w] = weekPts[e.w] || {}; weekPts[e.w][e.wie] = (weekPts[e.w][e.wie] || 0) + e.pts; }
-    if (e.pts > 0 && (e.soort === 'taak' || e.soort === 'inhaal' || e.soort === 'bounty' || e.soort === 'onderhoud')) taskXp += e.pts;
+    if (!DUEL[e.soort] || e.w == null) return;
+    weekPts[e.w] = weekPts[e.w] || {}; weekPts[e.w][e.wie] = (weekPts[e.w][e.wie] || 0) + e.pts;
+    if (e.pts > 0) taskXp += e.pts;
   });
+  var weekRes = {}, gm = num(set.gelijk_marge, 10) / 100, sm = num(set.straf_marge, 30) / 100, PA = spelers[0], PB = spelers[1] || spelers[0];
+  Object.keys(weekPts).map(Number).filter(function(w){ return w < curW; }).forEach(function(w){
+    var a = weekPts[w][PA] || 0, b = weekPts[w][PB] || 0, diff = Math.abs(a - b), base = Math.max(Math.abs(a), Math.abs(b), 1);
+    var res = {a:a, b:b, diff:diff, win:null, lose:null, straf:false};
+    if (PA !== PB && diff > 0 && diff > gm * base) {
+      res.win = a > b ? PA : PB; res.lose = other(res.win); res.straf = diff > sm * base;
+      push(res.win, diff, null, 'verschil', 'Meer gedaan in ' + wLabel(w).toLowerCase() + ' (' + a + ' tegen ' + b + ')', wMonday(w + 1).getTime() - 1);
+    }
+    weekRes[w] = res;
+  });
+  ev.sort(function(x, y){ return x.t - y.t; });
+  var saldo = {};
+  spelers.forEach(function(n){ saldo[n] = 0; });
+  ev.forEach(function(e){ if (SPEND[e.soort]) saldo[e.wie] = (saldo[e.wie] || 0) + e.pts; });
 
   // Kleine levels
   var xp = Math.max(0, Math.floor(total / 10)) + taskXp;
@@ -727,6 +775,18 @@ function derive(S){
   for (var q = 1; q < chart.labels.length; q++) chart.fc.push(q < curIdx ? null : cum + rate * (q - curIdx));
   chart.cur = curIdx;
   var planNow = goalSum ? startSum + goalSum * months : null;
+  // Spaarplan uit de sheet (tab Plan): saldo per jaar bovenop het startpunt
+  var PL = {}; (S.plan || []).forEach(function(r){ if (num(r.jaar)) PL[num(r.jaar)] = {g:num(r.gespaard), s:num(r.saldo)}; });
+  var plYears = Object.keys(PL).map(Number).sort(function(a, b){ return a - b; });
+  var planAt = function(mk){ if (!plYears.length) return null; var y = Number(mk.slice(0, 4)), m = Number(mk.slice(5, 7)); if (y < plYears[0]) return startSum; if (y > plYears[plYears.length - 1]) return startSum + PL[plYears[plYears.length - 1]].s; var r = PL[y], prev = PL[y - 1] ? PL[y - 1].s : r.s - r.g; return startSum + prev + (r.s - prev) * m / 12; };
+  var planEnd = null, planYearAmt = null;
+  if (plYears.length) {
+    for (var pq = 1; pq < chart.labels.length; pq++) chart.plan[pq] = planAt(mFromIdx(startMI + pq - 1));
+    planNow = planAt(curM);
+    var Yn = Number(curM.slice(0, 4)), pr = PL[Yn] && PL[Yn].g ? Yn : PL[Yn + 1] ? Yn + 1 : null;
+    if (pr) { planEnd = startSum + PL[pr].s; planYearAmt = PL[pr].g; }
+    goalSum = goalSum || (planYearAmt ? planYearAmt / 12 : 0);
+  }
 
   // Samen-beloningen (uit de oude versie)
   var red = {}; (S.ingewisseld || []).forEach(function(r){ red[r.beloning_id] = (red[r.beloning_id] || 0) + 1; });
@@ -737,7 +797,8 @@ function derive(S){
     else if (b.type === 'elke_level') { earned = Math.floor(chDone / dr); prog = chapter ? chapter.progress : 0; hint = 'Bij het volgende hoofdstuk'; }
     else if (b.type === 'level') { earned = chDone >= dr ? 1 : 0; prog = clamp(chDone / dr); hint = earned ? 'Behaald' : 'Bij hoofdstuk ' + dr; }
     else if (b.type === 'elke_streak') { earned = 0; hint = 'Niet meer in gebruik'; }
-    var once = b.type === 'bedrag' || b.type === 'level';
+    else if (b.type === 'totaal') { earned = total >= dr ? 1 : 0; prog = clamp(total / dr); hint = earned ? 'Behaald' : 'Nog ' + E(dr - total); }
+    var once = b.type === 'bedrag' || b.type === 'level' || b.type === 'totaal';
     var avail = Math.max(0, earned - (red[b.id] || 0));
     return {b:b, earned:earned, redeemed:red[b.id] || 0, avail:avail, hint:once && (red[b.id] || 0) >= 1 ? 'Ingewisseld' : hint, prog:prog};
   });
@@ -747,8 +808,8 @@ function derive(S){
 
   return {set:set, spelers:spelers, other:other, pp:pp, curW:curW, curM:curM, curMI:curMI, startDate:startDate, startM:startM, startMI:startMI, startBy:startBy, startSum:startSum,
     goal:goal, goalSum:goalSum, pots:pots, potTot:potTot, mon:mon, monAll:monAll, st:st, allSt:allSt, total:total, chapters:chapters, chDone:chDone, chapter:chapter,
-    wt:wt, weekItems:weekItems, ev:ev, saldo:saldo, weekPts:weekPts, kras:kras, xp:xp, lvl:lvl, lvFrom:lvFrom, lvTo:lvTo, xpLv:xpLv, euroLv:euroLv,
-    boss:boss, ahead:ahead, months:months, chart:chart, planNow:planNow, rewards:rewards, readyCount:readyCount, strafList:strafList};
+    wt:wt, weekItems:weekItems, ev:ev, saldo:saldo, weekPts:weekPts, weekRes:weekRes, SPEND:SPEND, DUEL:DUEL, kras:kras, rec:rec, xp:xp, lvl:lvl, lvFrom:lvFrom, lvTo:lvTo, xpLv:xpLv, euroLv:euroLv,
+    boss:boss, ahead:ahead, months:months, chart:chart, planNow:planNow, planEnd:planEnd, planYearAmt:planYearAmt, hasPlan:plYears.length > 0, rewards:rewards, readyCount:readyCount, strafList:strafList};
 }
 
 // ---------- Uitgaven per maand ----------
@@ -782,7 +843,7 @@ function monthView(m){
 
 // ================= Toestand =================
 var state = null, D = null, tab = 'home', online = true, busy = false, lastSync = null;
-var bountyFilter = 'open', taskWho = 'ik', ovMonth = null, cmpMode = null, queue = [], ver = 0, keepFocus = null;
+var lastRev = null, revBusy = false, bountyFilter = 'open', taskWho = 'ik', ovMonth = null, cmpMode = null, queue = [], ver = 0, keepFocus = null;
 var root = document.getElementById('root');
 function me(){ return cfg.who; }
 function pColor(n){ var i = D ? D.spelers.indexOf(n) : 0; return i === 1 ? 'var(--p1)' : 'var(--p0)'; }
@@ -836,7 +897,7 @@ function render(){
 }
 
 function topBar(){
-  var st = cfg.demo ? '<span class="sync"><i class="dot demo"></i>Demo</span>' : online ? '<span class="sync"><i class="dot"></i>Live</span>' : '<span class="sync"><i class="dot off"></i>Offline</span>';
+  var st = cfg.demo ? '<span class="sync"' + (cfg.url ? ' data-a="demooff" style="cursor:pointer"' : '') + '><i class="dot demo"></i>Demo' + (cfg.url ? ' ✕' : '') + '</span>' : online ? '<span class="sync"><i class="dot"></i>Live</span>' : '<span class="sync"><i class="dot off"></i>Offline</span>';
   return (tab === 'overzicht' ? '<button class="small muted" data-tab="home" style="margin-bottom:6px">‹ Home</button>' : '') + '<div class="top"><div><h1>' + (TITLES[tab] || 'HuisQuest') + '</h1><div class="sub">Hoi ' + esc(me()) + ' · ' + st + '</div></div><button class="iconbtn" data-a="settings" aria-label="Instellingen">⚙️</button></div>';
 }
 
@@ -875,9 +936,9 @@ function bossCard(compact){
 }
 
 function resultCard(w, pts){
-  var a = D.spelers[0], b = D.spelers[1] || a, va = pts[a] || 0, vb = pts[b] || 0;
-  var win = va === vb ? null : va > vb ? a : b, lose = win ? D.other(win) : null;
-  var straf = lose ? D.strafList[hash('straf' + w) % D.strafList.length] : null;
+  var a = D.spelers[0], b = D.spelers[1] || a, va = pts[a] || 0, vb = pts[b] || 0, R = D.weekRes[w] || {};
+  var win = R.win, lose = R.lose;
+  var straf = R.straf && lose ? D.strafList[hash('straf' + w) % D.strafList.length] : null;
   var kr = D.kras[w] || {};
   var cardsH = D.spelers.map(function(p){
     var pr = kr[p], key = w + '|' + p, shown = local.revealed[key] || p !== me();
@@ -886,8 +947,9 @@ function resultCard(w, pts){
       '<div class="scratch hidden" data-a="scratch" data-key="' + esc(key) + '"><div class="em">🎟️</div><div class="small"><b>Kras open!</b></div><div class="tiny muted">jouw kraskaart</div></div>';
   }).join('');
   return '<div class="card result"><div class="between"><div class="label">Uitslag ' + wLabel(w).toLowerCase() + '</div><button class="small muted" data-a="dismiss" data-w="' + w + '">Sluiten ✕</button></div>' +
-    '<div class="mid" style="margin-top:6px">' + (win ? '👑 ' + esc(win) + ' wint · ' + Math.max(va, vb) + ' tegen ' + Math.min(va, vb) : '🤝 Gelijkspel · ' + va + ' punten') + '</div>' +
-    (straf ? '<div class="small" style="margin-top:6px">🃏 Strafkaart voor ' + esc(lose) + ': <b>' + esc(straf) + '</b></div>' : '') +
+    '<div class="mid" style="margin-top:6px">' + (win ? '💪 ' + esc(win) + ' deed meer · ' + Math.max(va, vb) + ' tegen ' + Math.min(va, vb) : '🤝 Eerlijk verdeeld · ' + va + ' tegen ' + vb) + '</div>' +
+    '<div class="small" style="margin-top:6px">' + (win ? '🪙 ' + esc(win) + ' krijgt het verschil: <b>+' + R.diff + ' punten</b> voor de winkel.' : 'Jullie deden ongeveer even veel, dus niemand krijgt extra punten.') + '</div>' +
+    (straf ? '<div class="small" style="margin-top:6px">🃏 Groot verschil, dus een strafkaart voor ' + esc(lose) + ': <b>' + esc(straf) + '</b></div>' : '') +
     '<div class="cardrow">' + cardsH + '</div></div>';
 }
 
@@ -898,7 +960,7 @@ function logItem(l){
 
 // ---------- Huis & sparen ----------
 function huisView(){
-  var h = '';
+  var h = doelCard() + mijlpaalCard();
   if (!D.startDate) h += '<div class="card"><div class="label">Startpunt</div><div class="small muted" style="margin:6px 0 12px">Vul één keer in hoeveel geld jullie nu hebben. Vanaf dan meet de app alles.</div><button class="btn primary full" data-a="startpunt">🏁 Startpunt instellen</button></div>';
   else {
     h += '<div class="card"><div class="between"><div class="label">🏁 Startpunt · ' + D.startDate.toLocaleDateString('nl-NL', {day:'numeric', month:'short', year:'numeric'}) + '</div><button class="small muted" data-a="startpunt">Wijzig</button></div>' +
@@ -912,7 +974,7 @@ function huisView(){
     '<div class="metric"><div class="small muted">Verschil met plan</div><div class="v" style="color:' + (diff == null ? 'var(--muted)' : diff >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (diff == null ? '–' : (diff >= 0 ? '+' : '') + E(diff)) + '</div></div></div>';
   h += '<div class="card"><div class="label">Hoe gaat het?</div>' + chartSvg(D.chart) +
     '<div class="legend"><span><i class="cdot" style="background:var(--green)"></i>Werkelijk</span><span><i class="cdot" style="background:#6b7280"></i>Planning</span><span><i class="cdot" style="background:transparent;border:1.5px dashed var(--green)"></i>Verwachting</span></div>' +
-    (D.goalSum ? '' : '<div class="small muted" style="margin-top:8px">Stel maanddoelen in voor de planningslijn. <a href="#" data-a="settings">Instellen</a></div>') + '</div>';
+    (D.hasPlan ? '<div class="tiny muted" style="margin-top:6px">Planningslijn = spaarplan uit het verbouwplan, bovenop jullie startpunt.</div>' : D.goalSum ? '' : '<div class="small muted" style="margin-top:8px">Stel maanddoelen in voor de planningslijn. <a href="#" data-a="settings">Instellen</a></div>') + '</div>';
   // Wie staat voor
   h += aheadCard();
   // Potjes
@@ -966,7 +1028,8 @@ function bountyCard(t){
   var btns = done ? '<button class="btn small" data-a="reopen" data-id="' + esc(t.id) + '">Terugzetten</button>' :
     (t.status === 'open' ? '<button class="btn small" data-a="claim" data-id="' + esc(t.id) + '">🙋 Ik pak hem</button>' : mine ? '<button class="btn small" data-a="unclaim" data-id="' + esc(t.id) + '">Vrijgeven</button>' : '') +
     '<button class="btn small" data-a="del" data-id="' + esc(t.id) + '">🗑️</button>';
-  return '<div class="task ' + (done ? 'done' : '') + '"><button class="check" data-a="' + (done ? 'reopen' : 'complete') + '" data-id="' + esc(t.id) + '" aria-label="Afvinken">' + (done ? '✓' : '') + '</button><div class="grow" style="flex:1;min-width:0"><div class="t">' + esc(t.titel) + '</div><div class="meta">' + meta + '</div><div class="ta">' + btns + '</div></div></div>';
+  var pp = num(t.xp) ? Math.min(100, Math.round(bPart(t.id) / num(t.xp) * 100)) : 0; if (pp && !done) meta += '<span class="pill gold">◐ ' + pp + '%</span>';
+  return '<div class="task ' + (done ? 'done' : '') + '"><button class="check" data-a="' + (done ? 'reopen' : 'complete') + '" data-id="' + esc(t.id) + '" aria-label="Afvinken">' + (done ? '✓' : '') + '</button><div class="grow" style="flex:1;min-width:0;cursor:pointer" data-a="bopen" data-id="' + esc(t.id) + '"><div class="t">' + esc(t.titel) + '</div><div class="meta">' + meta + '</div>' + notePill('b:' + t.id) + '</div>' + (t.status === 'open' ? '<button class="btn small" data-a="claim" data-id="' + esc(t.id) + '" style="align-self:center">🙋</button>' : '<span class="muted" style="align-self:center">›</span>') + '</div>';
 }
 
 function chartSvg(C){
@@ -998,12 +1061,12 @@ function weekTaskCard(i){
   var mine = i.owner === me(), done = i.done;
   var meta = '<span class="pill xp">+' + i.pts + '</span><span class="pill" style="color:' + pColor(i.owner) + '">' + esc(i.owner) + '</span>' +
     (i.type === 'inhaal' ? '<span class="pill red">inhalen van ' + esc(i.from) + ' · 2×</span>' : '') + (i.type === 'over' ? '<span class="pill blue">overgedragen</span>' : '') +
-    (num(i.t.elke_weken, 1) > 1 ? '<span class="pill">' + ELKE[num(i.t.elke_weken)] + '</span>' : '') + (done ? '<span class="pill green">✓ ' + esc(done.wie) + '</span>' : '');
+    (num(i.t.elke_weken, 1) > 1 ? '<span class="pill">' + ELKE[num(i.t.elke_weken)] + '</span>' : '') + (done ? '<span class="pill green">✓ ' + esc(done.wie) + '</span>' : '') + (i.deels && !done ? '<span class="pill gold">◐ ' + i.deels + '%</span>' : '');
   var btns = done ? '<button class="btn small" data-a="wtundo" data-id="' + esc(i.t.id) + '" data-w="' + i.w + '" data-type="' + i.type + '">Terugzetten</button>' :
     (i.type !== 'inhaal' ? '<button class="btn small" data-a="wtgive" data-id="' + esc(i.t.id) + '" data-w="' + i.w + '">🔁 Geef aan ' + esc(D.other(i.owner)) + '</button>' : '');
   return '<div class="task ' + (done ? 'done' : '') + (i.type === 'inhaal' ? ' late' : '') + '"' + (done ? '' : ' data-swipe="1" data-id="' + esc(i.t.id) + '" data-w="' + i.w + '" data-type="' + i.type + '"') + '>' +
     '<button class="check" data-a="' + (done ? 'wtundo' : 'wtdone') + '" data-id="' + esc(i.t.id) + '" data-w="' + i.w + '" data-type="' + i.type + '" aria-label="Afvinken">' + (done ? '✓' : '') + '</button>' +
-    '<div class="grow" style="flex:1;min-width:0"><div class="t">' + esc(i.t.titel) + '</div><div class="meta">' + meta + '</div>' + (mine || done ? '<div class="ta">' + btns + '</div>' : '') + '</div></div>';
+    '<div class="grow" style="flex:1;min-width:0;cursor:pointer" data-a="wtopen" data-id="' + esc(i.t.id) + '" data-w="' + i.w + '" data-type="' + i.type + '"><div class="t">' + esc(i.t.titel) + '</div><div class="meta">' + meta + '</div>' + notePill('w:' + i.t.id + ':' + i.w) + '</div><span class="muted" style="align-self:center">›</span></div>';
 }
 
 // ---------- Overzicht ----------
@@ -1068,7 +1131,7 @@ function winkelView(){
       (r.avail ? '' : '<div class="bar thin"><i style="width:' + Math.round(r.prog * 100) + '%"></i></div><div class="small muted">' + esc(r.hint) + '</div>') + '</div>' + (r.avail ? '<span class="pill gold">' + r.avail + '×</span>' : '') + '</div>' +
       (r.avail ? '<button class="btn green full" style="margin-top:12px" data-a="redeem" data-id="' + esc(r.b.id) + '">Inwisselen 🎉</button>' : '') + '</div>';
   }).join('');
-  var mine = D.ev.filter(function(e){ return e.wie === me(); }).slice(-15).reverse();
+  var mine = D.ev.filter(function(e){ return e.wie === me() && D.SPEND[e.soort]; }).slice(-15).reverse();
   h += '<div class="section">Jouw puntenhistorie</div><div class="card list">' + (mine.length ? mine.map(function(e){
     return '<div class="item"><div class="grow"><div class="small">' + esc(e.tekst) + '</div><div class="tiny muted">' + (e.t ? new Date(e.t).toLocaleDateString('nl-NL', {day:'numeric', month:'short'}) : '') + (e.w != null ? ' · ' + wLabel(e.w).toLowerCase() : '') + '</div></div><span class="pill ' + (e.pts > 0 ? 'green' : 'red') + '">' + (e.pts > 0 ? '+' : '') + e.pts + '</span></div>';
   }).join('') : '<div class="empty">Nog geen punten. Vink een taak af!</div>') + '</div>';
@@ -1157,7 +1220,7 @@ function ohBadge(){
 // ---------- Hoofdscherm ----------
 function onderhoudView(){
   var subs = [['plan','Planning'],['afval','Afval'],['log','Logboek'],['boek','Huisboek']];
-  var h = '<div class="sub"><div class="seg">' + subs.map(function(s){ return '<button class="' + (ohSub === s[0] ? 'on' : '') + '" data-oh="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>';
+  var h = '<div class="subnav"><div class="seg">' + subs.map(function(s){ return '<button class="' + (ohSub === s[0] ? 'on' : '') + '" data-oh="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>';
   if (!ohReady()) return h + '<div class="card"><div class="mid">Nog één stap 🔧</div><div class="small muted" style="margin:8px 0">Het script achter jullie sheet moet nog bijgewerkt worden voordat Onderhoud werkt. Plak de nieuwe Code.gs in Apps Script, voer <b>installeer</b> uit en kies Implementeren → Implementaties beheren → potloodje → Nieuwe versie.</div><div class="small muted">De tabbladen in de sheet staan al klaar.</div></div>';
   return h + ({plan:ohPlanView, afval:ohAfvalView, log:ohLogView, boek:ohBoekView}[ohSub])();
 }
@@ -1177,6 +1240,8 @@ function ohPlanView(){
       var any = k[0] === 'alles' || mineAll.some(function(i){ return i.cat.id === k[0]; });
       return any ? '<button class="chip ' + (ohCat === k[0] ? 'on' : '') + '" data-ohc="' + esc(k[0]) + '">' + esc(k[1]) + (n ? ' <span class="pill red" style="padding:0 6px">' + n + '</span>' : '') + '</button>' : '';
     }).join('') + '</div>';
+  var oc = OCATS.filter(function(k){ return k[0] === ohCat; })[0];
+  h += '<button class="btn primary full" data-a="ohnew" style="margin-bottom:6px">＋ Taak toevoegen' + (oc ? ' bij ' + oc[1] + ' ' + esc(oc[0]) : '') + '</button>';
   var grp = function(st, title){ var L = shown.filter(function(i){ return i.st === st; }); return L.length ? '<div class="section">' + title + ' <span class="muted">· ' + L.length + '</span></div>' + L.map(ohRow).join('') : ''; };
   h += grp('laat', '🔴 Te laat') + grp('nu', '🟠 Nu doen') + grp('binnenkort', '🔵 Binnenkort');
   if (!c.laat && !c.nu) h += '<div class="card" style="text-align:center"><div style="font-size:34px">🏡</div><div class="small muted">Alles bij. Niets te doen deze week.</div></div>';
@@ -1205,8 +1270,10 @@ function ohRow(i){
   var t = i.t;
   return '<div class="task' + (i.st === 'laat' ? ' late' : '') + '" data-swipe="oh" data-id="' + esc(t.id) + '"><button class="check" data-a="ohdone" data-id="' + esc(t.id) + '" aria-label="Gedaan"></button>' +
     '<div class="grow" style="flex:1;min-width:0;cursor:pointer" data-a="ohopen" data-id="' + esc(t.id) + '"><div class="t">' + esc(t.titel) + (t.verplicht === 'ja' ? ' <span class="tiny" title="Belangrijk">🛡️</span>' : '') + '</div>' +
-    '<div class="meta"><span class="pill ' + stPill(i.st) + '">' + esc(ohWhen(i)) + '</span><span class="pill">' + i.cat.em + ' ' + esc(i.cat.id) + '</span>' + whoPill(t.wie) + '<span class="pill xp">+' + num(t.punten) + '</span></div></div></div>';
+    '<div class="meta"><span class="pill ' + stPill(i.st) + '">' + esc(ohWhen(i)) + '</span><span class="pill">' + i.cat.em + ' ' + esc(i.cat.id) + '</span>' + whoPill(t.wie) + '<span class="pill xp">+' + num(t.punten) + '</span>' + (ohPartPct(t) ? '<span class="pill gold">◐ ' + ohPartPct(t) + '%</span>' : '') + '</div>' + notePill('o:' + t.id) + '</div></div>';
 }
+function ohParts(id){ return (state.onderhoudlog || []).filter(function(l){ return l.taak_id === 'd:' + id; }); }
+function ohPartPct(t){ var p = sum(ohParts(t.id), function(l){ return num(l.procent) || (num(t.punten) ? num(l.punten) / num(t.punten) * 100 : 0); }); return Math.min(100, Math.round(p)); }
 function ohLine(i){
   var t = i.t;
   return '<div class="item" data-a="ohopen" data-id="' + esc(t.id) + '" style="cursor:pointer"><div class="ic" style="width:36px;height:36px;font-size:18px">' + i.cat.em + '</div><div class="grow"><div class="small" style="font-weight:650">' + esc(t.titel) + '</div><div class="tiny muted">' + (i.V ? fmtD(i.V, true) + ' · ' : '') + esc(ohFreq(t)) + ' · ' + esc(t.wie || 'Samen') + '</div></div><span class="pill xp">+' + num(t.punten) + '</span></div>';
@@ -1316,8 +1383,9 @@ function ohDo(t, o){
   var once = t.eenheid === 'eenmalig' || t.eenheid === 'ooit';
   var nx = once ? null : ohNext(t, when);
   var f = {laatst_gedaan:ymd(when), volgende:nx ? ymd(nx) : ''}; if (once) f.actief = 'klaar';
+  var parts = ohParts(t.id); pts = Math.max(0, pts - sum(parts, function(l){ return num(l.punten); }));
   var row = {id:uid('l'), datum:ymd(when), taak_id:t.id, titel:t.titel, wie:wie, punten:pts, kosten:o.kosten || '', notitie:o.notitie || '', vorige_volgende:t.volgende || '', vorige_laatst:t.laatst_gedaan || ''};
-  act([{op:'update', tab:'onderhoud', id:t.id, fields:f}, {op:'add', tab:'onderhoudlog', row:row}, logOp('onderhoud', wie + ' deed: ' + t.titel + (pts ? ' (+' + pts + ')' : ''))],
+  act([{op:'update', tab:'onderhoud', id:t.id, fields:f}, {op:'add', tab:'onderhoudlog', row:row}, logOp('onderhoud', wie + ' deed: ' + t.titel + (pts ? ' (+' + pts + ')' : ''))].concat(parts.map(function(l){ return {op:'update', tab:'onderhoudlog', id:l.id, fields:{taak_id:'dx:' + t.id}}; })).concat(clearNotesOps('o:' + t.id)),
     '✅ +' + pts + (wie === 'Samen' ? ' voor jullie allebei' : ' punten') + (nx ? ' · volgende keer ' + fmtD(nx) : ''), 110);
 }
 function ohUndo(t){
@@ -1338,9 +1406,14 @@ function ohOpen(id){
     (t.notitie ? '<div class="note">💡 ' + esc(t.notitie) + '</div>' : '') + (t.benodigdheden ? '<div class="note">🧺 <b>Nodig:</b> ' + esc(t.benodigdheden) + '</div>' : '') +
     (act0 === 'ja' ? '<button class="btn green full" id="oo-done" style="margin-top:6px">✅ Gedaan</button><div class="grid2" style="margin-top:10px"><button class="btn" id="oo-snooze">⏰ Later</button><button class="btn" id="oo-edit">✏️ Aanpassen</button></div>' :
       '<button class="btn primary full" id="oo-on" style="margin-top:6px">Weer aanzetten</button><button class="btn full" id="oo-edit" style="margin-top:10px">✏️ Aanpassen</button>') +
+    (act0 === 'ja' && ohPartPct(t) < 75 ? '<div class="field" style="margin-top:12px"><label>Gedeeltelijk gedaan?' + (ohPartPct(t) ? ' (al ' + ohPartPct(t) + '%)' : '') + '</label>' + pctSeg('oo-p', 100 - ohPartPct(t)) + '<button class="btn full" id="oo-part" style="margin-top:8px">◐ Opslaan als gedeeltelijk</button><div class="tiny muted" style="margin-top:4px">De taak blijft openstaan voor de rest.</div></div>' : '') +
+    notesBlock('o:' + t.id) +
     (H.length ? '<div class="section">Geschiedenis</div><div class="list">' + H.slice(0, 6).map(function(l, k){ return '<div class="item"><div class="ic" style="width:34px;height:34px;font-size:15px">✅</div><div class="grow"><div class="small">' + fmtD(pd(l.datum), true) + ' · ' + esc(l.wie) + (num(l.kosten) ? ' · ' + E(num(l.kosten)) : '') + '</div>' + (l.notitie ? '<div class="tiny muted">' + esc(l.notitie) + '</div>' : '') + '</div>' + (k === 0 ? '<button class="btn small" id="oo-undo">Ongedaan</button>' : '') + '</div>'; }).join('') + '</div>' : ''));
   var on = function(sel, fn){ var b = bg.querySelector(sel); if (b) b.onclick = fn; };
   on('#oo-done', function(){ ohDoneSheet(t.id); });
+  segPick(bg, '#oo-p');
+  on('#oo-part', function(){ var p = Number(segVal(bg, '#oo-p')) || 50, pts = Math.round(num(t.punten) * p / 100); act([{op:'add', tab:'onderhoudlog', row:{id:uid('l'), datum:ymd(today0()), taak_id:'d:' + t.id, titel:'◐ ' + t.titel + ' (' + p + '%)', wie:me(), punten:pts, procent:p, kosten:'', notitie:'', vorige_volgende:'', vorige_laatst:''}}], '◐ ' + p + '% gedaan · +' + pts, 60); setTimeout(function(){ ohOpen(id); }, 30); });
+  wireNotes(bg, 'o:' + t.id, function(){ setTimeout(function(){ ohOpen(id); }, 30); });
   on('#oo-snooze', function(){ ohSnoozeSheet(t.id); });
   on('#oo-edit', function(){ ohEditSheet(t.id); });
   on('#oo-undo', function(){ closeSheet(); ohUndo(t); });
@@ -1628,7 +1701,7 @@ function homeView(){
   var pa = Math.max(0, wp[a] || 0), pb = Math.max(0, wp[b] || 0), tot = pa + pb || 1;
   var lead = (wp[a] || 0) === (wp[b] || 0) ? 'Gelijk!' : ((wp[a] || 0) > (wp[b] || 0) ? a : b) + ' staat voor';
   h += '<div class="card"><div class="between"><div class="label">⚔️ Duel van de week</div><span class="small muted">' + wLabel(D.curW) + ' · ' + leftTxt() + '</span></div>' +
-    '<div class="duel" style="margin-top:10px"><div><div class="n">' + esc(a) + '</div><div class="p" style="color:' + pColor(a) + '">' + (wp[a] || 0) + '</div></div><div class="small muted" style="text-align:center">' + esc(lead) + '<br><span class="tiny">verliezer trekt een strafkaart</span></div><div style="text-align:right"><div class="n">' + esc(b) + '</div><div class="p" style="color:' + pColor(b) + '">' + (wp[b] || 0) + '</div></div></div>' +
+    '<div class="duel" style="margin-top:10px"><div><div class="n">' + esc(a) + '</div><div class="p" style="color:' + pColor(a) + '">' + (wp[a] || 0) + '</div></div><div class="small muted" style="text-align:center">' + esc(lead) + '<br><span class="tiny">wie meer doet krijgt het verschil</span></div><div style="text-align:right"><div class="n">' + esc(b) + '</div><div class="p" style="color:' + pColor(b) + '">' + (wp[b] || 0) + '</div></div></div>' +
     '<div class="split"><i style="width:' + (pa / tot * 100) + '%;background:' + pColor(a) + '"></i><i style="width:' + (pb / tot * 100) + '%;background:' + pColor(b) + '"></i></div>' + aheadLine() + '</div>';
   // Level | Eindbaas
   var pct = (D.xp - D.lvFrom) / D.xpLv, B = D.boss, left = Math.max(0, B.hp - B.dmg);
@@ -1639,7 +1712,7 @@ function homeView(){
   var mine = weekAll(me()), open = mine.filter(function(x){ return !x.done; });
   var rank = {afval:0, oh:1, week:2, bounty:3};
   open.sort(function(x, y){ return rank[x.k] - rank[y.k] || (x.k === 'oh' ? STRANK[x.i.st] - STRANK[y.i.st] : 0); });
-  h += '<div class="card"><div class="between"><div class="label">✅ Jouw taken deze week</div><button class="small muted" data-tab="taken">' + (mine.length - open.length) + '/' + mine.length + ' · alles →</button></div>' +
+  h += '<div class="card tall"><div class="between"><div class="label">✅ Jouw taken deze week</div><button class="small muted" data-tab="taken">' + (mine.length - open.length) + '/' + mine.length + ' · alles →</button></div>' +
     '<div class="bar green thin" style="margin:10px 0 6px"><i style="width:' + Math.round((mine.length ? (mine.length - open.length) / mine.length : 1) * 100) + '%"></i></div>' +
     (open.length ? open.slice(0, 6).map(homeTaskLine).join('') + (open.length > 6 ? '<div class="small muted" data-tab="taken" style="cursor:pointer;padding-top:6px">+ nog ' + (open.length - 6) + ' →</div>' : '') : '<div class="small muted">Alles af. Lekker bezig! 🎉</div>') + '</div>';
   // Punten | Boodschappen
@@ -1655,61 +1728,17 @@ function homeView(){
   h += '<div class="actions"><button class="btn primary" data-a="deposit">💶 Storting</button><button class="btn" data-a="expense">🧾 Uitgave</button></div>';
   var feed = (state.logboek || []).slice(-5).reverse();
   h += '<div class="card"><div class="label">Laatste activiteit</div><div class="list">' + (feed.length ? feed.map(logItem).join('') : '<div class="empty">Nog niets gebeurd</div>') + '</div></div>';
-  return h;
+  return '<div class="dash">' + h + '</div>';
 }
 
 // ---------- Taken ----------
-function takenView(){
-  var sel = taskWho === 'ik' ? me() : taskWho === 'ander' ? D.other(me()) : null;
-  var all = weekAll(sel), open = all.filter(function(x){ return !x.done; }).length;
-  var items = D.weekItems(D.curW), planned = {}, earned = {};
-  D.spelers.forEach(function(n){ planned[n] = 0; earned[n] = 0; });
-  items.forEach(function(i){ planned[i.owner] = (planned[i.owner] || 0) + i.pts; if (i.done) earned[i.owner] = (earned[i.owner] || 0) + i.pts; });
-  var tot = sum(D.spelers, function(n){ return planned[n]; }) || 1;
-  var h = '<div class="chips">' + [['ik','Jij'],['ander',D.other(me())],['alles','Allebei']].map(function(c){ return '<button class="chip ' + (taskWho === c[0] ? 'on' : '') + '" data-tw="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>';
-  h += '<div class="card"><div class="between"><div class="label">' + wLabel(D.curW) + '</div><span class="small muted">' + leftTxt() + ' · nog ' + open + ' open</span></div>' +
-    '<div class="bar green thin" style="margin:10px 0 6px"><i style="width:' + Math.round((all.length ? (all.length - open) / all.length : 1) * 100) + '%"></i></div>' +
-    '<div class="small muted" style="margin-top:8px">Weektaken (punten)</div><div class="split">' + D.spelers.map(function(n){ return '<i style="width:' + (planned[n] / tot * 100) + '%;background:' + pColor(n) + '"></i>'; }).join('') + '</div>' +
-    '<div class="small">' + D.spelers.map(function(n){ return '<span style="color:' + pColor(n) + '">●</span> ' + esc(n) + ' ' + earned[n] + '/' + planned[n]; }).join(' · ') + '</div>' +
-    '<div class="tiny muted" style="margin-top:8px">Swipe naar rechts = klaar. Weektaak naar links = geef aan de ander, onderhoud naar links = week later.</div></div>';
-  var sec = function(title, n, extra){ return '<div class="between" style="margin:18px 0 8px"><div class="section" style="margin:0">' + title + (n != null ? ' <span class="muted">· ' + n + '</span>' : '') + '</div>' + (extra || '') + '</div>'; };
-  // Weektaken
-  var wk = all.filter(function(x){ return x.k === 'week'; }).map(function(x){ return x.i; });
-  wk.sort(function(a, b){ return (a.done ? 1 : 0) - (b.done ? 1 : 0) || (b.type === 'inhaal') - (a.type === 'inhaal'); });
-  h += sec('🧹 Weektaken', wk.filter(function(i){ return !i.done; }).length) + (wk.length ? wk.map(weekTaskCard).join('') : '<div class="small muted">Geen weektaken.</div>');
-  // Afval
-  if (ohReady()) {
-    var af = all.filter(function(x){ return x.k === 'afval'; });
-    h += sec('🗑️ Afval deze week', af.filter(function(x){ return !x.done; }).length, '<button class="btn small" data-a="gohuis" data-sub="afval">Afvalkalender</button>') + (af.length ? af.map(afvalRow).join('') : '<div class="small muted">' + ((state.afval || []).some(function(b){ return pd(b.eerste_datum); }) ? 'Geen ophaling deze week.' : 'Nog geen ophaaldagen ingesteld.') + '</div>');
-    // Onderhoud
-    var oh = all.filter(function(x){ return x.k === 'oh'; }).map(function(x){ return x.i; }).sort(ohSort);
-    h += sec('🛠️ Onderhoud deze week', oh.length, '<button class="btn small" data-a="gohuis" data-sub="plan">Planning</button>') + (oh.length ? oh.map(ohRow).join('') : '<div class="small muted">Geen onderhoud deze week 👌</div>');
-  }
-  // Huis-bounties
-  var f = bountyFilter, B = (state.taken || []).filter(function(t){ return (f === 'open' ? t.status === 'open' : f === 'bezig' ? t.status === 'geclaimd' : t.status === 'klaar') && (!sel || f === 'open' || t.geclaimd_door === sel || t.klaar_door === sel); });
-  var counts = {open:0, bezig:0, klaar:0}; (state.taken || []).forEach(function(t){ counts[t.status === 'geclaimd' ? 'bezig' : t.status === 'klaar' ? 'klaar' : 'open']++; });
-  h += sec('🎯 Huis-bounties', null, '<button class="btn small" data-a="addtask">+ Bounty</button>');
-  h += '<div class="chips">' + [['open','Open'],['bezig','Bezig'],['klaar','Klaar']].map(function(c){ return '<button class="chip ' + (f === c[0] ? 'on' : '') + '" data-bf="' + c[0] + '">' + c[1] + ' ' + counts[c[0]] + '</button>'; }).join('') + '</div>';
-  if (f === 'klaar') B = B.slice().sort(function(a, b){ return String(b.klaar_op).localeCompare(String(a.klaar_op)); }).slice(0, 15);
-  h += B.length ? B.map(bountyCard).join('') : '<div class="empty">' + (f === 'open' ? 'Geen open bounties.' : f === 'bezig' ? 'Niemand is nu met iets bezig.' : 'Nog niets afgevinkt.') + '</div>';
-  // Gemist vorige week
-  var lw = D.curW - 1, missed = D.weekItems(lw).filter(function(i){ return i.type !== 'inhaal' && !i.done && lw > wIdx(i.t.gemaakt_op) && (!sel || i.owner === sel); });
-  if (missed.length) h += '<div class="section">Gemist in ' + wLabel(lw).toLowerCase() + '</div><div class="card list">' + missed.map(function(i){ return '<div class="item"><div class="ic">⏰</div><div class="grow"><div class="small">' + esc(i.t.titel) + '</div><div class="tiny muted">' + esc(i.owner) + '</div></div><span class="pill red">−' + i.pts + '</span></div>'; }).join('') + '</div>';
-  // Beheer weektaken
-  h += sec('Takenverdeling', null, '<button class="btn small" data-a="wtadd">+ Weektaak</button>');
-  h += '<div class="card list">' + (D.wt.length ? D.wt.slice().sort(function(a, b){ return String(a.eigenaar).localeCompare(String(b.eigenaar)); }).map(function(t){
-    return '<div class="item" data-a="wtedit" data-id="' + esc(t.id) + '" style="cursor:pointer"><div class="ic" style="font-size:15px;font-weight:800;color:' + pColor(t.eigenaar) + '">' + esc(String(t.eigenaar).slice(0, 1)) + '</div><div class="grow"><div class="small" style="font-weight:650">' + esc(t.titel) + '</div><div class="tiny muted">' + esc(t.eigenaar) + ' · ' + (ELKE[num(t.elke_weken, 1)] || 'elke ' + num(t.elke_weken) + ' weken') + '</div></div><span class="pill xp">' + num(t.punten) + '</span></div>';
-  }).join('') : '<div class="empty">Nog geen weektaken.</div>') + '</div>';
-  return h;
-}
-
 // ---------- Huis ----------
 var ONDSOORT = {Raam:'🪟', Kozijn:'🪟', Deur:'🚪', Daklijst:'🏠', Dak:'🏠', Goot:'🌧️', Gevel:'🧱', Vloer:'🟫', Wand:'🧱', Overig:'🔧'};
 var BSOORT = {Tekening:'📐', Vergunning:'📜', Offerte:'🧾', Factuur:'💶', Garantie:'🛡️', Foto:'📷', Rapport:'📋', Overig:'📄'};
 function huisTabView(){
   var subs = [['over','Overzicht'],['plan','Onderhoud'],['log','Logboek'],['boek','Huisboek']];
   if (['over','plan','log','boek'].indexOf(ohSub) < 0) ohSub = ohSub === 'afval' ? 'plan' : 'over';
-  var h = '<div class="sub"><div class="seg">' + subs.map(function(s){ return '<button class="' + (ohSub === s[0] ? 'on' : '') + '" data-oh="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>';
+  var h = '<div class="subnav"><div class="seg">' + subs.map(function(s){ return '<button class="' + (ohSub === s[0] ? 'on' : '') + '" data-oh="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>';
   if (!ohReady()) return h + '<div class="card"><div class="mid">Nog één stap 🔧</div><div class="small muted" style="margin-top:8px">Het script achter de sheet moet nog bijgewerkt worden.</div></div>';
   if (ohSub === 'plan') {
     h += '<div class="chips">' + [['plan','📋 Planning'],['afval','🗑️ Afval']].map(function(x){ return '<button class="chip ' + (ohPlanSub === x[0] ? 'on' : '') + '" data-ohp="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
@@ -2330,7 +2359,7 @@ function startSheet(){
 
 function settingsSheet(){
   var s = D.set;
-  var link = cfg.demo ? '' : location.origin + location.pathname + '#setup=' + encodeURIComponent(cfg.url) + '&code=' + encodeURIComponent(cfg.code);
+  var link = cfg.demo || !cfg.url ? '' : location.origin + location.pathname + '#setup=' + encodeURIComponent(cfg.url) + '&code=' + encodeURIComponent(cfg.code);
   var bg = sheet('<h2>⚙️ Instellingen</h2>' +
     '<div class="field"><label>Jij bent</label>' + seg('s-who', D.spelers.map(function(n){ return [n, n]; }), me()) + '</div>' +
     '<div class="section" style="margin-top:4px">Sparen</div>' +
@@ -2338,13 +2367,20 @@ function settingsSheet(){
     '<button class="btn full" data-a="startpunt" style="margin-bottom:12px">🏁 Startpunt ' + (D.startDate ? 'wijzigen' : 'instellen') + '</button>' +
     '<div class="field"><label>Wie staat voor vergelijken in</label>' + seg('s-cmp', [['procent','% van eigen doel'],['euro','Euro\'s']], s.vergelijk === 'euro' ? 'euro' : 'procent') + '</div>' +
     '<div class="field"><label>Elke hoeveel euro is 1 level?</label>' + seg('s-lv', [[500,'€500'],[1000,'€1.000'],[2000,'€2.000']], num(s.euro_per_level, 1000)) + '</div>' +
+    '<div class="section">Ons doel</div>' +
+    '<div class="field"><label>Naam</label><input id="s-dn" value="' + esc(s.doel_naam || '') + '" placeholder="bijv. Aanbouw"></div>' +
+    '<div class="grid2"><div class="field"><label>Bedrag</label><input id="s-db" type="number" inputmode="decimal" value="' + (num(s.doel_bedrag) || '') + '"></div><div class="field"><label>Prijzen van jaar</label><input id="s-dj" type="number" value="' + esc(s.doel_prijsjaar || '') + '"></div></div>' +
+    '<div class="section">Samenwerken</div>' +
+    '<div class="tiny muted" style="margin-bottom:8px">Per week telt het verschil: wie meer deed krijgt het verschil als punten. Bijna gelijk = geen beloning.</div>' +
+    '<div class="grid2"><div class="field"><label>Gelijk binnen %</label><input id="s-gm" type="number" value="' + num(s.gelijk_marge, 10) + '"></div><div class="field"><label>Strafkaart vanaf %</label><input id="s-stm" type="number" value="' + num(s.straf_marge, 30) + '"></div></div>' +
     '<div class="section">Straffen en bonussen</div>' +
     '<div class="grid2"><div class="field"><label>Maanddoel gehaald</label><input id="s-bm" type="number" value="' + num(s.bonus_maanddoel, 100) + '"></div><div class="field"><label>Maanddoel gemist</label><input id="s-sm" type="number" value="' + num(s.straf_maand, 50) + '"></div></div>' +
     '<div class="field"><label>Impuls-opname</label><input id="s-si" type="number" value="' + num(s.straf_impuls, 30) + '"></div>' +
     '<div class="field"><label>Strafkaarten (één per regel)</label><textarea id="s-sk" rows="4">' + esc(D.strafList.join('\n')) + '</textarea></div>' +
     '<button class="btn primary full" id="s-save" style="margin-bottom:16px">Opslaan</button>' +
     '<button class="btn full" data-a="log" style="margin-bottom:10px">📜 Logboek</button>' +
-    (cfg.demo ? '<div class="card" style="background:var(--card2)"><b>Je bekijkt de demo.</b><div class="small muted">Gegevens staan alleen op dit toestel.</div></div><button class="btn primary full" style="margin-bottom:10px" data-a="leave">Koppelen met Google Sheet</button><button class="btn full" data-a="resetdemo">Demo opnieuw beginnen</button>' :
+    (cfg.demo ? '<div class="card" style="background:var(--card2)"><b>🎭 Je bekijkt de demo.</b><div class="small muted">Willekeurige cijfers, alleen op dit toestel. Jullie echte gegevens worden niet getoond of aangepast.</div></div>' + (cfg.url ? '<button class="btn primary full" style="margin-bottom:10px" data-a="demooff">Terug naar onze gegevens</button>' : '<button class="btn primary full" style="margin-bottom:10px" data-a="leave">Koppelen met Google Sheet</button>') + '<button class="btn full" data-a="resetdemo">🎲 Nieuwe willekeurige demo</button>' :
+      '<button class="btn full" style="margin-bottom:10px" data-a="demoon">🎭 Demo tonen (willekeurige cijfers)</button>' +
       '<div class="field"><label>Koppellink voor je partner</label><input readonly value="' + esc(link) + '" id="s-link"></div><button class="btn full" style="margin-bottom:10px" data-a="share">📤 Koppellink delen</button>' +
       '<div class="small muted" style="margin-bottom:12px">Laatst bijgewerkt: ' + (lastSync ? lastSync.toLocaleTimeString('nl-NL', {hour:'2-digit', minute:'2-digit'}) : '–') + '</div><button class="btn full" data-a="leave">Ontkoppelen</button>'));
   segPick(bg, '#s-who', function(v){ cfg.who = v; saveCfg(cfg); render(); toast('Je bent nu ' + v); });
@@ -2354,6 +2390,8 @@ function settingsSheet(){
     D.spelers.forEach(function(n, i){ put('maanddoel_' + n, amt(bg.querySelector('#s-g' + i).value)); });
     put('vergelijk', segVal(bg, '#s-cmp')); put('euro_per_level', segVal(bg, '#s-lv'));
     put('bonus_maanddoel', amt(bg.querySelector('#s-bm').value)); put('straf_maand', amt(bg.querySelector('#s-sm').value)); put('straf_impuls', amt(bg.querySelector('#s-si').value));
+    put('doel_naam', bg.querySelector('#s-dn').value.trim()); put('doel_bedrag', amt(bg.querySelector('#s-db').value) || ''); put('doel_prijsjaar', bg.querySelector('#s-dj').value.trim());
+    put('gelijk_marge', amt(bg.querySelector('#s-gm').value)); put('straf_marge', amt(bg.querySelector('#s-stm').value));
     put('strafkaarten', bg.querySelector('#s-sk').value.split('\n').map(function(x){ return x.trim(); }).filter(Boolean).join('|'));
     cmpMode = segVal(bg, '#s-cmp');
     closeSheet();
@@ -2432,6 +2470,215 @@ function wtGive(id, w){
 
 // ================= Swipen =================
 var sw = null;
+// ================= Versie 3: taken, notities, gedeeltelijk, doel, demo =================
+var takSeg = 'alles';
+
+// ---------- Notities ----------
+function notesOf(key){ return (state.notities || []).filter(function(n){ return n.taak_key === key; }); }
+function notePill(key){
+  var L = notesOf(key), n = L[L.length - 1];
+  return n ? '<div class="notepill">💬 <b>' + esc(n.wie) + ':</b> ' + esc(n.tekst) + (L.length > 1 ? ' <span class="muted">(+' + (L.length - 1) + ')</span>' : '') + '</div>' : '';
+}
+function notesBlock(key){
+  var L = notesOf(key);
+  return '<div class="section">💬 Notities voor elkaar</div>' +
+    (L.length ? '<div class="list" style="margin-bottom:8px">' + L.map(function(n){ return '<div class="item"><div class="grow"><div class="small"><b style="color:' + pColor(n.wie) + '">' + esc(n.wie) + '</b> ' + esc(n.tekst) + '</div><div class="tiny muted">' + ago(n.datum) + '</div></div>' + (n.wie === me() ? '<button class="small muted" data-ndel="' + esc(n.id) + '">✕</button>' : '') + '</div>'; }).join('') + '</div>' : '') +
+    '<div class="flex"><input id="nt-in" placeholder="bijv. de wc moet nog, sponsje ligt klaar"><button class="btn small primary" id="nt-go">Plaats</button></div>';
+}
+function wireNotes(bg, key, reopen){
+  var go = bg.querySelector('#nt-go'), inp = bg.querySelector('#nt-in');
+  var send = function(){ var t = inp.value.trim(); if (!t) return toast('Typ eerst een notitie'); act([{op:'add', tab:'notities', row:{id:uid('n'), taak_key:key, tekst:t, wie:me(), datum:nowIso()}}], '💬 Notitie geplaatst'); reopen(); };
+  if (go) go.onclick = send;
+  if (inp) inp.onkeydown = function(e){ if (e.key === 'Enter') { e.preventDefault(); send(); } };
+  bg.querySelectorAll('[data-ndel]').forEach(function(b){ b.onclick = function(){ act([{op:'remove', tab:'notities', id:b.dataset.ndel}], 'Verwijderd'); reopen(); }; });
+}
+function clearNotesOps(key){ return notesOf(key).map(function(n){ return {op:'remove', tab:'notities', id:n.id}; }); }
+function pctSeg(id, max){ var o = [25, 50, 75].filter(function(p){ return p < max; }).map(function(p){ return [p, p + '%']; }); return o.length ? seg(id, o, o[Math.min(1, o.length - 1)][0]) : ''; }
+
+// ---------- Weektaak openen ----------
+function wtFind(id, w, type){
+  var all = D.weekItems(D.curW).concat(D.weekItems(D.curW - 1));
+  return all.filter(function(i){ return i.t.id === id && String(i.w) === String(w) && i.type === (type || i.type); })[0] || all.filter(function(i){ return i.t.id === id && String(i.w) === String(w); })[0];
+}
+function wtOpen(id, w, type){
+  var i = wtFind(id, w, type); if (!i) return;
+  var t = i.t, key = 'w:' + t.id + ':' + i.w, rest = 100 - (i.deels || 0), restPts = Math.round(i.pts * rest / 100);
+  var bg = sheet('<h2>🧹 ' + esc(t.titel) + '</h2>' +
+    '<div class="meta" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">' + whoPill(i.owner) + '<span class="pill xp">' + i.pts + ' punten</span><span class="pill">' + esc(ELKE[num(t.elke_weken, 1)] || 'elke ' + num(t.elke_weken) + ' weken') + '</span>' +
+      (i.type === 'inhaal' ? '<span class="pill red">inhalen van ' + esc(i.from) + ' · 2×</span>' : '') + (i.done ? '<span class="pill green">✓ ' + esc(i.done.wie) + '</span>' : '') + (i.deels ? '<span class="pill gold">◐ ' + i.deels + '% gedaan</span>' : '') + '</div>' +
+    (i.deelsList && i.deelsList.length ? '<div class="note">' + i.deelsList.map(function(a){ return '◐ ' + esc(a.wie) + ' deed ' + num(a.procent) + '% · ' + ago(a.datum); }).join('<br>') + ' <button class="small muted" id="wo-du" style="margin-left:6px">laatste ongedaan</button></div>' : '') +
+    (i.done ? '<button class="btn full" id="wo-undo">Terugzetten</button>' :
+      '<button class="btn green full" id="wo-done">✅ Klaar' + (i.deels ? ' (rest, +' + restPts + ')' : ' (+' + i.pts + ')') + '</button>' +
+      (i.type !== 'inhaal' && rest > 25 ? '<div class="field" style="margin-top:12px"><label>Gedeeltelijk af? Hoeveel heb je gedaan?</label>' + pctSeg('wo-p', rest) + '<button class="btn full" id="wo-part" style="margin-top:8px">◐ Opslaan als gedeeltelijk</button></div>' : '') +
+      (i.type !== 'inhaal' ? '<button class="btn full" id="wo-give" style="margin-top:10px">🔁 Geef aan ' + esc(D.other(i.owner)) + '</button>' : '')) +
+    notesBlock(key) +
+    '<button class="btn full" id="wo-edit" style="margin-top:14px">✏️ Taak aanpassen</button>');
+  var reopen = function(){ setTimeout(function(){ wtOpen(id, w, type); }, 30); };
+  var on = function(sel, fn){ var b = bg.querySelector(sel); if (b) b.onclick = fn; };
+  segPick(bg, '#wo-p');
+  on('#wo-done', function(){ closeSheet(); wtDone(t.id, i.w, i.type); });
+  on('#wo-undo', function(){ closeSheet(); wtUndo(t.id, i.w, i.type); });
+  on('#wo-give', function(){ closeSheet(); wtGive(t.id, i.w); });
+  on('#wo-edit', function(){ weektaakSheet(t.id); });
+  on('#wo-part', function(){
+    var p = Number(segVal(bg, '#wo-p')) || 50, pts = Math.round(i.pts * p / 100);
+    act([{op:'add', tab:'afgevinkt', row:{id:uid('a'), taak_id:t.id, week:Number(i.w), wie:me(), type:'deels', datum:nowIso(), procent:p}}, logOp('klaar', me() + ' deed ' + p + '% van: ' + t.titel + ' (+' + pts + ')')], '◐ ' + p + '% gedaan · +' + pts, 60);
+    reopen();
+  });
+  on('#wo-du', function(){ var L = i.deelsList || [], a = L[L.length - 1]; if (a) { act([{op:'remove', tab:'afgevinkt', id:a.id}], 'Teruggezet'); reopen(); } });
+  wireNotes(bg, key, reopen);
+}
+
+// ---------- Bounty openen ----------
+function bPart(id){ return sum((state.onderhoudlog || []).filter(function(l){ return l.taak_id === 'b:' + id; }), function(l){ return num(l.punten); }); }
+function bOpen(id){
+  var t = taskById(id); if (!t) return;
+  var key = 'b:' + t.id, done = t.status === 'klaar', part = bPart(t.id), xp = num(t.xp), pp = xp ? Math.min(100, Math.round(part / xp * 100)) : 0;
+  var lv = (state.levels || []).filter(function(l){ return num(l.nr) === num(t.level); })[0];
+  var bg = sheet('<h2>🎯 ' + esc(t.titel) + '</h2>' +
+    '<div class="meta" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"><span class="pill xp">' + xp + ' punten</span>' + (lv ? '<span class="pill">' + esc(lv.emoji + ' ' + lv.naam) + '</span>' : '<span class="pill">los klusje</span>') +
+      (t.status === 'geclaimd' ? '<span class="pill blue">🙋 ' + esc(t.geclaimd_door) + '</span>' : '') + (done ? '<span class="pill green">✓ ' + esc(t.klaar_door) + '</span>' : '') + (pp ? '<span class="pill gold">◐ ' + pp + '% gedaan</span>' : '') + '</div>' +
+    (done ? '<button class="btn full" id="bo-reopen">Terugzetten</button>' :
+      '<button class="btn green full" id="bo-done">✅ Klaar (+' + (xp - part) + ')</button>' +
+      (t.status === 'open' ? '<button class="btn full" id="bo-claim" style="margin-top:10px">🙋 Ik pak hem</button>' : t.geclaimd_door === me() ? '<button class="btn full" id="bo-unclaim" style="margin-top:10px">Vrijgeven</button>' : '') +
+      (pp < 75 ? '<div class="field" style="margin-top:12px"><label>Gedeeltelijk af?</label>' + pctSeg('bo-p', 100 - pp) + '<button class="btn full" id="bo-part" style="margin-top:8px">◐ Opslaan als gedeeltelijk</button></div>' : '')) +
+    notesBlock(key) +
+    '<div class="section">Aanpassen</div><div class="field"><input id="bo-t" value="' + esc(t.titel) + '"></div><div class="field">' + seg('bo-x', [[10,'10'],[25,'25'],[50,'50'],[75,'75'],[100,'100']], xp) + '</div>' +
+    '<div class="grid2"><button class="btn" id="bo-save">Opslaan</button><button class="btn red" id="bo-del">Verwijderen</button></div>');
+  var reopen = function(){ setTimeout(function(){ bOpen(id); }, 30); };
+  var on = function(sel, fn){ var b = bg.querySelector(sel); if (b) b.onclick = fn; };
+  segPick(bg, '#bo-p'); segPick(bg, '#bo-x');
+  on('#bo-done', function(){ closeSheet(); act([{op:'update', tab:'taken', id:t.id, fields:{status:'klaar', klaar_door:me(), klaar_op:nowIso(), geclaimd_door:t.geclaimd_door || me()}}, logOp('klaar', me() + ' vinkte af: ' + t.titel + ' (+' + (xp - part) + ')')].concat(clearNotesOps(key)), '✅ +' + (xp - part) + ' punten', 110); });
+  on('#bo-reopen', function(){ closeSheet(); act([{op:'update', tab:'taken', id:t.id, fields:{status:'open', klaar_door:'', klaar_op:'', geclaimd_door:''}}], 'Teruggezet'); });
+  on('#bo-claim', function(){ act([{op:'update', tab:'taken', id:t.id, fields:{status:'geclaimd', geclaimd_door:me()}}, logOp('claim', me() + ' claimde: ' + t.titel)], '🙋 Bounty is van jou'); reopen(); });
+  on('#bo-unclaim', function(){ act([{op:'update', tab:'taken', id:t.id, fields:{status:'open', geclaimd_door:''}}], 'Vrijgegeven'); reopen(); });
+  on('#bo-part', function(){ var p = Number(segVal(bg, '#bo-p')) || 50, pts = Math.round(xp * p / 100); act([{op:'add', tab:'onderhoudlog', row:{id:uid('l'), datum:ymd(today0()), taak_id:'b:' + t.id, titel:'◐ ' + t.titel + ' (' + p + '%)', wie:me(), punten:pts, kosten:'', notitie:'', vorige_volgende:'', vorige_laatst:''}}].concat(t.status === 'open' ? [{op:'update', tab:'taken', id:t.id, fields:{status:'geclaimd', geclaimd_door:me()}}] : []), '◐ ' + p + '% gedaan · +' + pts, 60); reopen(); });
+  on('#bo-save', function(){ var n = bg.querySelector('#bo-t').value.trim(); if (!n) return toast('Geef een naam'); act([{op:'update', tab:'taken', id:t.id, fields:{titel:n, xp:Number(segVal(bg, '#bo-x')) || xp}}], 'Opgeslagen'); reopen(); });
+  on('#bo-del', function(){ if (!confirm('"' + t.titel + '" verwijderen?')) return; closeSheet(); act([{op:'remove', tab:'taken', id:t.id}].concat(clearNotesOps(key)), 'Verwijderd'); });
+  wireNotes(bg, key, reopen);
+}
+
+// ---------- Taak toevoegen / aanpassen ----------
+function taddSheet(){
+  var opts = [['wtadd','🧹','Weektaak','Komt elke week of om de week terug, met een vaste eigenaar.'],['ohnew','🛠️','Onderhoud of klus','Met een datum, elke zoveel maanden of in bepaalde maanden.'],['ohooit','🧰','Klusje zonder datum','Komt op de ooit-lijst.'],['addtask','🎯','Huis-bounty','Eenmalige klus voor het huis, wie hem pakt krijgt de punten.'],['afadd','🗑️','Afvalbak of -zak','Ophaaldag die elke zoveel weken terugkomt.']];
+  var bg = sheet('<h2>＋ Wat wil je toevoegen?</h2><div class="list">' + opts.map(function(o){ return '<button class="item" style="width:100%;text-align:left" data-v="' + o[0] + '"><div class="ic">' + o[1] + '</div><div class="grow"><div style="font-weight:700">' + o[2] + '</div><div class="tiny muted">' + o[3] + '</div></div><span class="muted">›</span></button>'; }).join('') + '</div>');
+  bg.querySelectorAll('[data-v]').forEach(function(b){ b.onclick = function(){ var v = b.dataset.v; closeSheet(); ({wtadd:function(){ weektaakSheet(''); }, ohnew:function(){ ohEditSheet(''); }, ohooit:function(){ ohEditSheet('', {eenheid:'ooit', categorie:'Klussen'}); }, addtask:taskSheet, afadd:function(){ afvalEditSheet(''); }})[v](); }; });
+}
+function tmanageSheet(){
+  var wt = D.wt.slice().sort(function(a, b){ return String(a.eigenaar).localeCompare(String(b.eigenaar)) || String(a.titel).localeCompare(String(b.titel)); });
+  var bt = (state.taken || []).filter(function(t){ return t.status !== 'klaar'; });
+  var bg = sheet('<h2>✏️ Taken aanpassen</h2>' +
+    '<div class="section" style="margin-top:0">🧹 Weektaken</div><div class="list">' + (wt.length ? wt.map(function(t){ return '<button class="item" style="width:100%;text-align:left" data-w="' + esc(t.id) + '"><div class="ic" style="font-size:15px;font-weight:800;color:' + pColor(t.eigenaar) + '">' + esc(String(t.eigenaar).slice(0, 1)) + '</div><div class="grow"><div class="small" style="font-weight:650">' + esc(t.titel) + '</div><div class="tiny muted">' + esc(t.eigenaar) + ' · ' + esc(ELKE[num(t.elke_weken, 1)] || 'elke ' + num(t.elke_weken) + ' weken') + ' · ' + num(t.punten) + ' punten</div></div><span class="muted">›</span></button>'; }).join('') : '<div class="empty">Geen weektaken</div>') + '</div>' +
+    '<div class="section">🎯 Open huis-bounties</div><div class="list">' + (bt.length ? bt.map(function(t){ return '<button class="item" style="width:100%;text-align:left" data-b="' + esc(t.id) + '"><div class="ic">🎯</div><div class="grow"><div class="small" style="font-weight:650">' + esc(t.titel) + '</div><div class="tiny muted">' + num(t.xp) + ' punten' + (t.geclaimd_door ? ' · ' + esc(t.geclaimd_door) : '') + '</div></div><span class="muted">›</span></button>'; }).join('') : '<div class="empty">Geen open bounties</div>') + '</div>' +
+    '<div class="grid2" style="margin-top:14px"><button class="btn" data-g="plan">🛠️ Onderhoud</button><button class="btn" data-g="afval">🗑️ Afvalbakken</button></div>' +
+    '<button class="btn primary full" style="margin-top:10px" id="tm-add">＋ Taak toevoegen</button>');
+  bg.querySelectorAll('[data-w]').forEach(function(b){ b.onclick = function(){ weektaakSheet(b.dataset.w); }; });
+  bg.querySelectorAll('[data-b]').forEach(function(b){ b.onclick = function(){ bOpen(b.dataset.b); }; });
+  bg.querySelectorAll('[data-g]').forEach(function(b){ b.onclick = function(){ closeSheet(); tab = 'huis'; ohSub = 'plan'; ohPlanSub = b.dataset.g; render(); scrollTo(0, 0); }; });
+  bg.querySelector('#tm-add').onclick = taddSheet;
+}
+
+// ---------- Taken-tab ----------
+function takenView(){
+  var sel = taskWho === 'ik' ? me() : taskWho === 'ander' ? D.other(me()) : null;
+  var all = weekAll(sel), open = all.filter(function(x){ return !x.done; });
+  var cnt = {week:0, afval:0, oh:0, bounty:0}; open.forEach(function(x){ cnt[x.k]++; });
+  var openB = (state.taken || []).filter(function(t){ return t.status === 'open'; }).length;
+  var h = '<div class="actions"><button class="btn primary" data-a="tadd">＋ Toevoegen</button><button class="btn" data-a="tmanage">✏️ Aanpassen</button></div>';
+  h += '<div class="chips">' + [['ik','Jij'],['ander',D.other(me())],['alles','Allebei']].map(function(c){ return '<button class="chip ' + (taskWho === c[0] ? 'on' : '') + '" data-tw="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>';
+  h += '<div class="seg segs" style="margin-bottom:12px">' + [['alles','📋','Alles', open.length],['week','🧹','Week', cnt.week],['afval','🗑️','Afval', cnt.afval],['oh','🛠️','Huis', cnt.oh],['bounty','🎯','Bounty', cnt.bounty + openB]].map(function(x){ return '<button class="' + (takSeg === x[0] ? 'on' : '') + '" data-ts="' + x[0] + '"><b>' + x[1] + '</b>' + x[2] + (x[3] ? '<span class="cnt">' + x[3] + '</span>' : '') + '</button>'; }).join('') + '</div>';
+  // Weekoverzicht
+  var items = D.weekItems(D.curW), planned = {}, earned = {};
+  D.spelers.forEach(function(n){ planned[n] = 0; earned[n] = 0; });
+  var wp = D.weekPts[D.curW] || {};
+  items.forEach(function(i){ planned[i.owner] = (planned[i.owner] || 0) + i.pts; });
+  var tot = sum(D.spelers, function(n){ return planned[n]; }) || 1;
+  if (takSeg === 'alles' || takSeg === 'week') h += '<div class="card"><div class="between"><div class="label">' + wLabel(D.curW) + '</div><span class="small muted">' + leftTxt() + ' · nog ' + open.length + ' open</span></div>' +
+    '<div class="bar green thin" style="margin:10px 0 6px"><i style="width:' + Math.round((all.length ? (all.length - open.length) / all.length : 1) * 100) + '%"></i></div>' +
+    '<div class="small muted" style="margin-top:8px">Verdeling weektaken</div><div class="split">' + D.spelers.map(function(n){ return '<i style="width:' + (planned[n] / tot * 100) + '%;background:' + pColor(n) + '"></i>'; }).join('') + '</div>' +
+    '<div class="small">' + D.spelers.map(function(n){ return '<span style="color:' + pColor(n) + '">●</span> ' + esc(n) + ' ' + (wp[n] || 0) + ' punten'; }).join(' · ') + '</div>' +
+    '<div class="tiny muted" style="margin-top:8px">Tik op een taak voor een notitie of om hem gedeeltelijk af te vinken. Swipe naar rechts = klaar.</div></div>';
+  var sec = function(title, n){ return '<div class="section">' + title + (n != null ? ' <span class="muted">· ' + n + '</span>' : '') + '</div>'; };
+  var show = function(k){ return takSeg === 'alles' || takSeg === k; };
+  if (show('week')) {
+    var wk = all.filter(function(x){ return x.k === 'week'; }).map(function(x){ return x.i; });
+    wk.sort(function(a, b){ return (a.done ? 1 : 0) - (b.done ? 1 : 0) || (b.type === 'inhaal') - (a.type === 'inhaal'); });
+    h += sec('🧹 Weektaken', wk.filter(function(i){ return !i.done; }).length) + (wk.length ? '<div class="tasklist">' + wk.map(weekTaskCard).join('') + '</div>' : '<div class="small muted">Geen weektaken.</div>');
+    var lw = D.curW - 1, missed = D.weekItems(lw).filter(function(i){ return i.type !== 'inhaal' && !i.done && lw > wIdx(i.t.gemaakt_op) && (!sel || i.owner === sel); });
+    if (takSeg === 'week' && missed.length) h += sec('⏰ Gemist in ' + wLabel(lw).toLowerCase()) + '<div class="card list">' + missed.map(function(i){ return '<div class="item"><div class="grow"><div class="small">' + esc(i.t.titel) + '</div><div class="tiny muted">' + esc(i.owner) + '</div></div><span class="pill red">−' + Math.round(i.pts * (100 - (i.deels || 0)) / 100) + '</span></div>'; }).join('') + '</div>';
+  }
+  if (ohReady() && show('afval')) {
+    var af = all.filter(function(x){ return x.k === 'afval'; });
+    h += sec('🗑️ Afval deze week', af.filter(function(x){ return !x.done; }).length) + (af.length ? '<div class="tasklist">' + af.map(afvalRow).join('') + '</div>' : '<div class="small muted">' + ((state.afval || []).some(function(b){ return pd(b.eerste_datum); }) ? 'Geen ophaling deze week.' : 'Nog geen ophaaldagen ingesteld. <a href="#" data-a="gohuis" data-sub="afval">Instellen</a>') + '</div>');
+  }
+  if (ohReady() && show('oh')) {
+    var oh = all.filter(function(x){ return x.k === 'oh'; }).map(function(x){ return x.i; }).sort(ohSort);
+    h += sec('🛠️ Onderhoud deze week', oh.length) + (oh.length ? '<div class="tasklist">' + oh.map(ohRow).join('') + '</div>' : '<div class="small muted">Geen onderhoud deze week 👌</div>');
+    if (takSeg === 'oh') h += '<button class="btn full" data-a="gohuis" data-sub="plan" style="margin-top:10px">Hele onderhoudsplanning →</button>';
+  }
+  if (show('bounty')) {
+    var f = takSeg === 'alles' ? 'actief' : bountyFilter;
+    var B = (state.taken || []).filter(function(t){ return f === 'actief' ? t.status !== 'klaar' : f === 'open' ? t.status === 'open' : f === 'bezig' ? t.status === 'geclaimd' : t.status === 'klaar'; })
+      .filter(function(t){ return !sel || t.status === 'open' || t.geclaimd_door === sel || t.klaar_door === sel; });
+    if (f === 'klaar') B = B.slice().sort(function(a, b){ return String(b.klaar_op).localeCompare(String(a.klaar_op)); }).slice(0, 15);
+    else B = B.slice().sort(function(a, b){ return (a.status === 'geclaimd' ? 0 : 1) - (b.status === 'geclaimd' ? 0 : 1); });
+    h += sec('🎯 Huis-bounties', B.length);
+    if (takSeg === 'bounty') { var counts = {open:0, bezig:0, klaar:0}; (state.taken || []).forEach(function(t){ counts[t.status === 'geclaimd' ? 'bezig' : t.status === 'klaar' ? 'klaar' : 'open']++; }); h += '<div class="chips">' + [['open','Open'],['bezig','Bezig'],['klaar','Klaar']].map(function(c){ return '<button class="chip ' + (f === c[0] ? 'on' : '') + '" data-bf="' + c[0] + '">' + c[1] + ' ' + counts[c[0]] + '</button>'; }).join('') + '</div>'; }
+    h += B.length ? '<div class="tasklist">' + (takSeg === 'alles' ? B.slice(0, 4) : B).map(bountyCard).join('') + '</div>' + (takSeg === 'alles' && B.length > 4 ? '<button class="small muted" data-ts="bounty" style="padding:6px 0">+ nog ' + (B.length - 4) + ' →</button>' : '') : '<div class="empty">Geen bounties.</div>';
+  }
+  return h;
+}
+
+// ---------- Sparen: doel en plan ----------
+function planRows(){ return (state.plan || []).map(function(r){ return {jaar:num(r.jaar), gespaard:num(r.gespaard), saldo:num(r.saldo), leenruimte:num(r.leenruimte), index:num(r.bouwindex, 1)}; }).filter(function(r){ return r.jaar; }).sort(function(a, b){ return a.jaar - b.jaar; }); }
+function doelCard(){
+  var s = D.set, naam = s.doel_naam, bedrag = num(s.doel_bedrag);
+  if (!naam || !bedrag) return '<div class="card"><div class="label">🎯 Ons doel</div><div class="small muted" style="margin:6px 0 10px">Nog geen doel ingesteld.</div><button class="btn full" data-a="settings">Doel instellen</button></div>';
+  var P = planRows(), Y = new Date().getFullYear(), cur = P.filter(function(r){ return r.jaar === Y; })[0], nxt = P.filter(function(r){ return r.jaar === Y + 1; })[0];
+  var pc = clamp(D.total / bedrag), diff = D.planNow != null ? D.total - D.planNow : null, stijg = num(s.bouwkosten_stijging, 3);
+  var h = '<div class="card goal"><div class="between"><div class="label">🎯 Ons doel</div><button class="small muted" data-a="planopen">Plan →</button></div>' +
+    '<div class="mid" style="margin-top:6px">' + esc(naam) + '</div><div class="small muted">' + E(bedrag) + ' in prijzen van ' + esc(s.doel_prijsjaar || '2026') + (stijg ? ' · bouwkosten +' + String(stijg).replace('.', ',') + '% per jaar' : '') + '</div>' +
+    '<div class="bar green" style="height:14px;margin-top:12px"><i style="width:' + Math.round(pc * 100) + '%"></i></div>' +
+    '<div class="between small"><span><b>' + E(D.total) + '</b> gespaard</span><span class="muted">' + Math.round(pc * 100) + '% · nog ' + E(Math.max(0, bedrag - D.total)) + '</span></div>';
+  if (P.length) h += '<div class="grid2" style="margin-top:12px">' +
+    '<div class="metric" style="background:var(--card2)"><div class="small muted">Plan eind ' + (nxt && (!cur || !cur.gespaard) ? nxt.jaar : Y) + '</div><div class="v" style="font-size:18px">' + E(D.planEnd || 0) + '</div><div class="tiny muted">' + (D.planYearAmt ? E(D.planYearAmt / 12) + ' per maand' : '') + '</div></div>' +
+    '<div class="metric" style="background:var(--card2)"><div class="small muted">Voor of achter</div><div class="v" style="font-size:18px;color:' + (diff == null ? 'var(--muted)' : diff >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (diff == null ? '–' : (diff >= 0 ? '+' : '') + E(diff)) + '</div><div class="tiny muted">t.o.v. het plan nu</div></div></div>';
+  return h + '</div>';
+}
+function planSheet(){
+  var P = planRows(), s = D.set, b = num(s.doel_bedrag), Y = new Date().getFullYear();
+  sheet('<h2>📈 Spaarplan</h2><div class="small muted" style="margin-bottom:10px">Uit "' + esc(s.doel_bron || 'Verbouwplan') + '". Bouwkosten groeien mee met de bouwprijsindex.</div>' +
+    '<div class="list">' + P.map(function(r){ return '<div class="item" style="' + (r.jaar === Y ? 'background:var(--card2);border-radius:12px;padding-left:8px;padding-right:8px' : '') + '"><div style="width:46px;font-weight:800">' + r.jaar + '</div><div class="grow"><div class="small">+' + E(r.gespaard) + ' sparen · saldo <b>' + E(r.saldo) + '</b></div><div class="tiny muted">doel kost dan ± ' + E(b * r.index) + (r.leenruimte ? ' · extra leenruimte ' + E(r.leenruimte) : '') + '</div></div></div>'; }).join('') + '</div>' +
+    '<div class="tiny muted" style="margin-top:10px">Aanpassen kan in de sheet, tabblad Plan.</div>');
+}
+function mijlpaalCard(){
+  var M = D.rewards.filter(function(r){ return r.b.type === 'totaal'; }).sort(function(a, b){ return num(a.b.drempel) - num(b.b.drempel); });
+  if (!M.length) return '';
+  var next = M.filter(function(r){ return !r.earned; })[0];
+  return '<div class="card"><div class="between"><div class="label">🏁 Spaarmijlpalen</div><button class="small muted" data-tab="winkel">Belonen →</button></div>' +
+    '<div class="road">' + M.map(function(r){ return '<div class="stop ' + (r.earned ? 'done' : r === next ? 'now' : '') + '"><div class="em">' + esc(r.b.emoji || '🎁') + '</div><div class="tiny">' + Ek(num(r.b.drempel)) + '</div></div>'; }).join('') + '</div>' +
+    (next ? '<div class="small" style="margin-top:10px">Bij ' + E(num(next.b.drempel)) + ': <b>' + esc(next.b.emoji || '🎁') + ' ' + esc(next.b.uitleg || next.b.naam) + '</b></div><div class="bar green thin"><i style="width:' + Math.round(next.prog * 100) + '%"></i></div><div class="tiny muted">nog ' + E(Math.max(0, num(next.b.drempel) - D.total)) + '</div>' : '<div class="small" style="margin-top:10px">Alle mijlpalen gehaald 🎉</div>') + '</div>';
+}
+
+// ---------- Demo met willekeurige cijfers ----------
+function demoRandom(S){
+  var f = function(){ return 0.55 + Math.random() * 0.9; }, r10 = function(v){ return Math.round(num(v) * f() / 10) * 10; };
+  (S.stortingen || []).forEach(function(x){ x.bedrag = r10(x.bedrag); });
+  (S.uitgaven || []).forEach(function(x){ x.bedrag = r10(x.bedrag); });
+  (S.rekeningen || []).forEach(function(x){ x.saldo = r10(x.saldo); });
+  (S.vastelasten || []).forEach(function(x){ x.bedrag = Math.round(num(x.bedrag) * f()); });
+  (S.verbouwingen || []).forEach(function(x){ if (num(x.kosten)) x.kosten = r10(x.kosten); });
+  var I = S.instellingen || {}; Object.keys(I).forEach(function(k){ if (/^(start_|maanddoel_)/.test(k) && num(I[k])) I[k] = r10(I[k]); });
+  var sal = 0; S.plan = []; for (var y = 2026; y <= 2041; y++) { var g = y === 2026 ? 0 : Math.round((9000 + Math.random() * 12000) / 100) * 100; sal += g; S.plan.push({jaar:y, gespaard:g, saldo:sal, leenruimte:0, bouwindex:Math.round(Math.pow(1.03, y - 2026) * 100) / 100}); }
+  I.doel_naam = 'Aanbouw (demo)'; I.doel_bedrag = Math.round((150000 + Math.random() * 120000) / 1000) * 1000; I.doel_prijsjaar = '2026'; I.bouwkosten_stijging = 3; I.doel_bron = 'demo';
+  S.beloningen = (S.beloningen || []).concat(MIJLPALEN.map(function(m){ return {id:m[0], naam:m[1], emoji:m[2], type:'totaal', drempel:m[3], uitleg:m[4]}; }));
+  S.notities = [{id:'n1', taak_key:'b:' + ((S.taken || [])[3] || {}).id, tekst:'Showroom belt morgen terug', wie:'Cynthia', datum:new Date(Date.now() - 3600e3).toISOString()}];
+  return S;
+}
+var MIJLPALEN = [['m10','Eerste €10.000','🥂',10000,'Samen proosten en uit eten.'],['m20','€20.000','🎟️',20000,'Dagje weg naar keuze.'],['m30','€30.000','🏕️',30000,'Weekendje weg.'],['m50','€50.000','🍾',50000,'Groot feestje of iets moois voor het huis.'],['m75','€75.000','✈️',75000,'Vakantie-upgrade.'],['m100','€100.000','🏆',100000,'Iets heel bijzonders, samen kiezen.']];
+function demoOn(){ cfg.demo = true; saveCfg(cfg); closeSheet(); saveJ(DEMO_KEY, demoAll()); api('state').then(function(S){ state = S; D = derive(S); tab = 'home'; render(); scrollTo(0, 0); toast('🎭 Demo met willekeurige cijfers'); }); }
+function demoOff(){ cfg.demo = false; saveCfg(cfg); closeSheet(); state = D = null; lastRev = null; render(); api('state').then(function(S){ setState(S); toast('Terug naar jullie eigen gegevens'); }).catch(function(){ online = false; render(); }); }
+
 document.addEventListener('touchstart', function(e){ var el = e.target.closest('[data-swipe]'); if (!el || e.target.closest('button')) return; sw = {el:el, x:e.touches[0].clientX, y:e.touches[0].clientY, dx:0, lock:null}; }, {passive:true});
 document.addEventListener('touchmove', function(e){
   if (!sw) return; var dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
@@ -2450,7 +2697,7 @@ document.addEventListener('touchend', function(){
 
 // ================= Klikken =================
 document.addEventListener('click', function(e){
-  var el = e.target.closest('[data-tab],[data-a],[data-who],[data-bf],[data-tw],[data-mon],[data-cmp],[data-oh],[data-ohc],[data-ohw],[data-ohl],[data-hbs],[data-ohp],[data-fw]'); if (!el) return;
+  var el = e.target.closest('[data-tab],[data-a],[data-who],[data-bf],[data-tw],[data-mon],[data-cmp],[data-oh],[data-ohc],[data-ohw],[data-ohl],[data-hbs],[data-ohp],[data-fw],[data-ts]'); if (!el) return;
   if (el.dataset.a === 'ext') return;
   if (el.tagName === 'A') e.preventDefault();
   if (el.dataset.oh) { ohSub = el.dataset.oh; render(); scrollTo(0, 0); return; }
@@ -2463,6 +2710,7 @@ document.addEventListener('click', function(e){
   if (el.dataset.tab) { closeSheet(); tab = el.dataset.tab; render(); scrollTo(0, 0); return; }
   if (el.dataset.bf) { bountyFilter = el.dataset.bf; render(); return; }
   if (el.dataset.tw) { taskWho = el.dataset.tw; render(); return; }
+  if (el.dataset.ts) { takSeg = el.dataset.ts; render(); scrollTo(0, 0); return; }
   if (el.dataset.cmp) { cmpMode = el.dataset.cmp; render(); return; }
   if (el.dataset.mon) { ovMonth = mFromIdx(mIdx(ovMonth) + Number(el.dataset.mon)); render(); return; }
   if (el.dataset.who) { cfg.who = el.dataset.who; saveCfg(cfg); render(); refresh(); return; }
@@ -2511,7 +2759,14 @@ document.addEventListener('click', function(e){
   }
   else if (a === 'claim') act([{op:'update', tab:'taken', id:id, fields:{status:'geclaimd', geclaimd_door:me()}}, logOp('claim', me() + ' claimde: ' + taskTitle(id))], '🙋 Bounty is van jou');
   else if (a === 'unclaim') act([{op:'update', tab:'taken', id:id, fields:{status:'open', geclaimd_door:''}}, logOp('vrijgeven', me() + ' gaf vrij: ' + taskTitle(id))], 'Bounty vrijgegeven');
-  else if (a === 'complete') { var t = taskById(id); act([{op:'update', tab:'taken', id:id, fields:{status:'klaar', klaar_door:me(), klaar_op:nowIso(), geclaimd_door:(t && t.geclaimd_door) || me()}}, logOp('klaar', me() + ' vinkte af: ' + taskTitle(id) + ' (+' + (t ? num(t.xp) : 0) + ')')], '✅ +' + (t ? num(t.xp) : 0) + ' punten', 110); }
+  else if (a === 'wtopen') wtOpen(id, el.dataset.w, el.dataset.type);
+  else if (a === 'bopen') bOpen(id);
+  else if (a === 'tadd') taddSheet();
+  else if (a === 'tmanage') tmanageSheet();
+  else if (a === 'planopen') planSheet();
+  else if (a === 'demoon') demoOn();
+  else if (a === 'demooff') demoOff();
+  else if (a === 'complete') { var t = taskById(id); act([{op:'update', tab:'taken', id:id, fields:{status:'klaar', klaar_door:me(), klaar_op:nowIso(), geclaimd_door:(t && t.geclaimd_door) || me()}}, logOp('klaar', me() + ' vinkte af: ' + taskTitle(id) + ' (+' + (t ? num(t.xp) - bPart(id) : 0) + ')')].concat(clearNotesOps('b:' + id)), '✅ +' + (t ? num(t.xp) - bPart(id) : 0) + ' punten', 110); }
   else if (a === 'reopen') act([{op:'update', tab:'taken', id:id, fields:{status:'open', klaar_door:'', klaar_op:'', geclaimd_door:''}}, logOp('heropend', me() + ' zette terug: ' + taskTitle(id))], 'Teruggezet');
   else if (a === 'del') { if (confirm('Deze bounty verwijderen?')) act([{op:'remove', tab:'taken', id:id}, logOp('verwijderd', me() + ' verwijderde: ' + taskTitle(id))], 'Verwijderd'); }
   else if (a === 'ohdone') { var odt = ohById(id); if (odt) ohDo(odt); }
@@ -2561,7 +2816,16 @@ document.addEventListener('input', function(e){
 // ================= Start =================
 render();
 if (cfg.demo || (cfg.url && cfg.code)) api('state').then(function(S){ state = S; D = derive(S); ovMonth = D.curM; cmpMode = D.set.vergelijk === 'euro' ? 'euro' : 'procent'; var seen = loadJ(SEEN_KEY, null); if (!seen) saveJ(SEEN_KEY, {ch:D.chDone, lvl:D.lvl, boss:D.boss.dead ? D.curM : '', ready:D.readyCount}); render(); }).catch(function(){ online = false; render(); });
-setInterval(function(){ if (document.visibilityState === 'visible') refresh(); }, 20000);
+// Elke 2,5 seconde kort vragen of er iets veranderd is; alleen dan alles ophalen.
+function pollRev(){
+  if (cfg.demo || !cfg.url || !cfg.code || !cfg.who || revBusy || busy || queue.length || document.visibilityState !== 'visible') return;
+  revBusy = true;
+  fetch(cfg.url, {method:'POST', body:JSON.stringify({code:cfg.code, action:'rev'})}).then(function(r){ return r.json(); })
+    .then(function(j){ revBusy = false; if (j.ok && j.rev && lastRev && j.rev !== lastRev) refresh(true); else if (j.ok && j.rev && !lastRev) lastRev = j.rev; online = true; })
+    .catch(function(){ revBusy = false; });
+}
+setInterval(pollRev, 2500);
+setInterval(function(){ if (document.visibilityState === 'visible') refresh(); }, cfg.demo ? 20000 : 60000);
 document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') refresh(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function(){});
 })();

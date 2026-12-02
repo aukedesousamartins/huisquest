@@ -1,6 +1,6 @@
 // HuisQuest service worker: bewaart de app zelf, zodat hij snel opent.
 // De gegevens komen altijd live uit de Google Sheet.
-var CACHE = 'huisquest-v5';
+var CACHE = 'huisquest-v7';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
@@ -16,8 +16,8 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  // Eerst het netwerk (nieuwste versie), anders de bewaarde kopie.
-  e.respondWith(fetch(req).then(function (res) {
+  // Eerst het netwerk (nieuwste versie, langs de browsercache heen), anders de bewaarde kopie.
+  e.respondWith(fetch(req.url, {cache: 'no-cache', credentials: 'same-origin'}).then(function (res) {
     var copy = res.clone();
     caches.open(CACHE).then(function (c) { c.put(req, copy); });
     return res;
