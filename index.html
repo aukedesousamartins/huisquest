@@ -1090,7 +1090,12 @@ function overzichtView(){
   if (ovWho !== 'Zakelijk') h += spaarSuggCard();
   if (!ovWho || ovWho === 'Samen') h += samenCard(ovMonth);
   h += vlCheckCard(ovMonth, ovWho);
-  if (!ovWho) h += '<div class="card"><div class="between"><div><div class="label">Maandscore</div><div class="small muted" style="margin-top:4px">' + scoreLine(V) + '</div></div><div class="grade score ' + gc + '">' + (V.score == null ? '–' : V.score + ' · ' + grade(V.score)) + '</div></div></div>';
+  if (!ovWho) h += '<div class="card"><div class="between"><div><div class="label">Maandscore</div><div class="small muted" style="margin-top:4px">' + scoreLine(V) + '</div></div><div class="grade score ' + gc + '">' + (V.score == null ? '–' : V.score + ' · ' + grade(V.score)) + '</div></div>' +
+    '<details style="margin-top:8px"><summary class="tiny muted" style="cursor:pointer">Hoe werkt de score?</summary><div class="tiny muted" style="margin-top:6px;line-height:1.5">' +
+    'De score is 60% uitgaven en 40% sparen. <b>Uitgaven: ' + (V.catAvg == null ? '–' : Math.round(V.catAvg) + '/100') + '</b>, gemiddeld over de categorieën met een budget: binnen budget = 100, erboven gaat er af. ' +
+    (cats().some(function(c){ return num(c.budget) > 0; }) ? '' : 'Jullie hebben nog geen budgetten, dus nu tellen alleen de 🔴 onnodige categorieën mee: elke €2 kost een punt. ') +
+    '<b>Sparen: ' + (V.plan ? Math.round(Math.max(0, Math.min(1, V.netto / V.plan)) * 100) + '%</b> (' + E(V.netto) + ' netto gespaard van ' + E(V.plan) + ' gepland)' : '–</b>') + '. ' +
+    'A ≥ 90 · B ≥ 80 · C ≥ 70 · D ≥ 60 · E ≥ 50 · F onder 50.</div></details></div>';
   if (!ovWho) h += '<div class="metrics">' +
     metric('Gespaard', E(V.gestort) + (V.plan ? '<span class="tiny muted" style="font-weight:600"> / ' + E(V.plan) + '</span>' : ''), V.plan && V.gestort >= V.plan ? 'var(--green)' : '') + metric('Extra gespaard', V.extra ? '+' + E(V.extra) : E(0), V.extra ? 'var(--green)' : '') +
     metric('Opgenomen', V.opgenomen ? '−' + E(V.opgenomen) : E(0), V.opgenomen ? 'var(--red)' : '') + metric('Netto erbij', E(V.netto), V.netto >= 0 ? '' : 'var(--red)') + '</div>';
@@ -1745,7 +1750,7 @@ function homeView(){
   // Punten | Boodschappen
   var bs = bsOpen();
   h += '<div class="tiles"><div class="tile" data-tab="winkel"><div class="label">🪙 Jouw punten</div><div><div class="v" style="color:var(--gold)">' + (D.saldo[me()] || 0) + '</div><div class="tiny muted">besteden in de winkel →</div></div></div>' +
-    '<div class="tile" data-tab="boodschappen"><div class="label">🛒 Boodschappen</div><div><div class="v">' + bs.length + '</div><div class="tiny muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (bs.length ? esc(bs.slice(0, 3).map(function(x){ return x.naam; }).join(', ')) : 'lijst is leeg') + '</div></div></div></div>';
+    '<div class="tile" data-tab="boodschappen"><div class="label">🛒 Boodschappen</div><div><div class="v">' + bs.length + '</div><div class="tiny muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (menuTonight() && menuTonight().g ? '🍽️ vanavond: ' + esc(menuTonight().g) : bs.length ? esc(bs.slice(0, 3).map(function(x){ return x.naam; }).join(', ')) : 'lijst is leeg') + '</div></div></div></div>';
   // Huis | Vorige week
   var an = ohReady() ? afvalNext() : null, hc = ohReady() ? ohCounts(ohAll()) : {laat:0, nu:0};
   var lr = D.weekRes[D.curW - 1];
@@ -1963,12 +1968,62 @@ var BSCAT = [['Groente & fruit','🥦','appel,peer,banaan,sinaas,citroen,limoen,
 function bsCat(name){ var n = ' ' + String(name).toLowerCase().replace(/[^a-zà-ÿ0-9]+/g, ' ') + ' ', best = 'Overig', bl = 0; for (var i = 0; i < BSCAT.length - 1; i++) { BSCAT[i][2].split(',').forEach(function(kw){ if (kw && kw.length > bl && n.indexOf(' ' + kw) >= 0) { best = BSCAT[i][0]; bl = kw.length; } }); } return best; }
 function bsOpen(){ return (state.boodschappen || []).filter(function(b){ return !b.gekocht_op; }); }
 function bsParse(txt){ var m = /^\s*(\d+\s*(?:x|×|st|stuks|kg|g|gram|l|liter|pak|pakken|zak|zakken|bakje|bakjes|fles|flessen)?)\s+(.+)$/i.exec(txt); return m ? {naam:m[2].trim(), hoeveel:m[1].replace(/\s+/g, ' ')} : {naam:txt.trim(), hoeveel:''}; }
+// ---------- Wat eten we deze week ----------
+// Bewaard in de instellingen (geen nieuw tabblad nodig): menu = {week: {dag: {g, wie, ing}}}, gerechten = [{g, ing}]
+var menuW = 0;
+function menuAll(){ try { var m = JSON.parse(D.set.menu || '{}'); return m && typeof m === 'object' ? m : {}; } catch(e){ return {}; } }
+function gerechten(){ try { var g = JSON.parse(D.set.gerechten || '[]'); return Array.isArray(g) ? g : []; } catch(e){ return []; } }
+function menuDay(w, d){ var m = menuAll(); return (m[w] || {})[d] || null; }
+function menuTonight(){ return menuDay(D.curW, dagNr()); }
+function menuCard(){
+  var w = D.curW + menuW, M = menuAll()[w] || {}, T = dagNr(), mon = wMonday(w);
+  var h = '<div class="card"><div class="between"><div class="label">🍽️ Wat eten we</div><div class="seg" style="padding:3px;width:auto">' + [[0,'Deze week'],[1,'Volgende']].map(function(x){ return '<button class="' + (menuW === x[0] ? 'on' : '') + '" data-a="menuw" data-id="' + x[0] + '" style="padding:6px 10px;font-size:12px">' + x[1] + '</button>'; }).join('') + '</div></div><div class="list" style="margin-top:4px">';
+  for (var d = 1; d <= 7; d++) {
+    var x = M[d], dt = addD(mon, d - 1), now = menuW === 0 && d === T, past = menuW === 0 && d < T;
+    h += '<div class="dayrow' + (now ? ' vandaag' : '') + '" data-a="menuday" data-id="' + w + '|' + d + '" style="cursor:pointer;' + (now ? 'border-radius:12px;padding-left:6px;padding-right:6px;' : '') + (past ? 'opacity:.5' : '') + '"><div class="dd"><span class="tiny muted">' + DAGK[dt.getDay()] + '</span><b>' + dt.getDate() + '</b></div><div style="flex:1;min-width:0">' +
+      (x && x.g ? '<div class="small" style="font-weight:700">' + esc(x.g) + '</div>' + (x.wie ? '<div class="tiny muted">kok: <span style="color:' + (x.wie === 'Samen' ? 'var(--text)' : pColor(x.wie)) + '">' + esc(x.wie) + '</span></div>' : '') : '<div class="small muted">+ gerecht kiezen</div>') + '</div>' + (now ? '<span class="pill gold">vanavond</span>' : '') + '</div>';
+  }
+  return h + '</div></div>';
+}
+function menuSheet(key){
+  var p = String(key).split('|'), w = Number(p[0]), d = Number(p[1]), x = menuDay(w, d) || {}, G = gerechten(), dt = addD(wMonday(w), d - 1);
+  var bg = sheet('<h2>🍽️ ' + DAGL[dt.getDay()] + ' ' + fmtD(dt) + '</h2>' +
+    '<div class="field"><label>Wat eten we?</label><input id="mn-g" list="mn-list" value="' + esc(x.g || '') + '" placeholder="bijv. pasta pesto" autocomplete="off"><datalist id="mn-list">' + G.map(function(r){ return '<option value="' + esc(r.g) + '">'; }).join('') + '</datalist></div>' +
+    (G.length ? '<div class="chips" style="margin-top:-4px">' + G.slice(0, 12).map(function(r, i){ return '<button class="chip" data-gi="' + i + '">' + esc(r.g) + '</button>'; }).join('') + '</div>' : '') +
+    '<div class="field"><label>Wie kookt?</label>' + seg('mn-w', D.spelers.map(function(n){ return [n, n]; }).concat([['Samen','Samen'],['','–']]), x.wie || '') + '</div>' +
+    '<div class="field"><label>Wat moet ervoor in huis zijn? (komma of nieuwe regel)</label><textarea id="mn-i" rows="3" placeholder="pasta, pesto, cherrytomaatjes, rucola">' + esc(x.ing || '') + '</textarea></div>' +
+    '<label class="flex small" style="margin-bottom:8px"><input type="checkbox" id="mn-b" style="width:auto" checked> Op de boodschappenlijst zetten</label>' +
+    '<label class="flex small" style="margin-bottom:12px"><input type="checkbox" id="mn-f" style="width:auto"' + (x.g && G.some(function(r){ return r.g.toLowerCase() === String(x.g).toLowerCase(); }) ? ' checked' : '') + '> Bewaren als vast gerecht</label>' +
+    '<button class="btn primary full" id="mn-go">Opslaan</button>' + (x.g ? '<button class="btn red full" style="margin-top:10px" id="mn-del">Leegmaken</button>' : ''));
+  segPick(bg, '#mn-w');
+  var gi = bg.querySelector('#mn-g'), ii = bg.querySelector('#mn-i');
+  var fill = function(){ var r = G.filter(function(z){ return z.g.toLowerCase() === gi.value.trim().toLowerCase(); })[0]; if (r && !ii.value.trim()) ii.value = r.ing || ''; if (r) bg.querySelector('#mn-f').checked = true; };
+  gi.addEventListener('change', fill);
+  bg.querySelectorAll('[data-gi]').forEach(function(b){ b.onclick = function(){ var r = G[Number(b.dataset.gi)]; gi.value = r.g; ii.value = r.ing || ''; bg.querySelector('#mn-f').checked = true; }; });
+  var save = function(val){
+    var m = menuAll(); Object.keys(m).forEach(function(k){ if (Number(k) < D.curW - 1) delete m[k]; });
+    m[w] = m[w] || {}; if (val) m[w][d] = val; else delete m[w][d];
+    return {op:'set', key:'menu', value:JSON.stringify(m)};
+  };
+  bg.querySelector('#mn-go').onclick = function(){
+    var g = gi.value.trim(); if (!g) return toast('Wat eten we?');
+    var ing = ii.value.trim(), ops = [save({g:g, wie:segVal(bg, '#mn-w'), ing:ing})];
+    if (bg.querySelector('#mn-f').checked) { var L = G.filter(function(r){ return r.g.toLowerCase() !== g.toLowerCase(); }); L.unshift({g:g, ing:ing}); ops.push({op:'set', key:'gerechten', value:JSON.stringify(L.slice(0, 40))}); }
+    var toList = bg.querySelector('#mn-b').checked && ing;
+    closeSheet(); act(ops, '🍽️ ' + g + ' staat op het menu');
+    if (toList) setTimeout(function(){ bsAdd(ing); toast('🛒 Ingrediënten staan op de lijst'); }, 50);
+  };
+  var del = bg.querySelector('#mn-del'); if (del) del.onclick = function(){ closeSheet(); act([save(null)], 'Leeggemaakt'); };
+}
+var lijstSub = 'lijst';
 function boodschappenView(){
+  var sw0 = '<div class="seg" style="margin-bottom:12px">' + [['lijst','🛒 Boodschappen'],['menu','🍽️ Wat eten we']].map(function(x){ return '<button class="' + (lijstSub === x[0] ? 'on' : '') + '" data-a="lijstsub" data-id="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  if (lijstSub === 'menu') return sw0 + menuCard() + '<div class="tiny muted" style="margin:-4px 0 12px">Tik op een dag. Bewaar gerechten die vaak terugkomen, dan staan de ingrediënten de volgende keer meteen klaar.</div>';
   var all = state.boodschappen || [], open = bsOpen(), W = wIdx(new Date());
   var openNames = {}; open.forEach(function(b){ openNames[String(b.naam).toLowerCase()] = 1; });
   var freq = {}; all.forEach(function(b){ if (b.gekocht_op) { var k = String(b.naam).toLowerCase(); freq[k] = freq[k] || {n:0, naam:b.naam}; freq[k].n++; } });
   var often = Object.keys(freq).filter(function(k){ return !openNames[k]; }).sort(function(a, b){ return freq[b].n - freq[a].n; }).slice(0, 12);
-  var h = '<div class="card" style="position:sticky;top:var(--safe-t);z-index:12"><div class="flex"><input id="bs-in" placeholder="Wat moet er mee? bijv. 2 melk" autocomplete="off" enterkeyhint="done"><button class="btn primary" data-a="bsadd" style="padding:12px 16px">＋</button></div>' +
+  var tn = menuTonight(), h = sw0 + (tn && tn.g ? '<div class="note" data-a="lijstsub" data-id="menu" style="cursor:pointer;margin-top:0">🍽️ Vanavond: <b>' + esc(tn.g) + '</b>' + (tn.wie ? ' · kok: ' + esc(tn.wie) : '') + '</div>' : '') + '<div class="card" style="position:sticky;top:var(--safe-t);z-index:12"><div class="flex"><input id="bs-in" placeholder="Wat moet er mee? bijv. 2 melk" autocomplete="off" enterkeyhint="done"><button class="btn primary" data-a="bsadd" style="padding:12px 16px">＋</button></div>' +
     '<div class="chips" style="margin:10px 0 0">' + ['Supermarkt','Markt','Foodnerd','Anders'].map(function(w){ return '<button class="chip ' + (bsWaar === w ? 'on' : '') + '" style="background:' + (bsWaar === w ? '' : 'var(--card2)') + '" data-a="bswaar" data-id="' + w + '">' + (w === 'Supermarkt' ? '🛒 ' : w === 'Markt' ? '🥕 ' : w === 'Foodnerd' ? '🍜 ' : '📍 ') + w + '</button>'; }).join('') + '</div>' +
     (bsWaar === 'Anders' ? '<input id="bs-anders" placeholder="Waar? bijv. bakker, Etos" value="' + esc(bsAnders) + '" style="margin-top:8px">' : '') +
     (often.length ? '<div class="chips" style="margin:10px 0 0">' + often.map(function(k){ return '<button class="chip" data-a="bsquick" data-n="' + esc(freq[k].naam) + '">+ ' + esc(freq[k].naam) + '</button>'; }).join('') + '</div>' : '') + '</div>';
@@ -3461,7 +3516,7 @@ document.addEventListener('click', function(e){
     wtok:function(){ wtOk(id, el.dataset.w); }, wtunskip:function(){ wtUnskip(id, el.dataset.w); },
     tx:function(){ txSheet(id); }, catd:function(){ catDetail(id); }, catbudget:function(){ catSheet(id); }, rules:rulesSheet, alltx:function(){ showAll = true; render(); },
     zakov:function(){ ovWho = 'Zakelijk'; tab = 'financien'; finSub = 'maand'; render(); scrollTo(0, 0); },
-    belset:belSheet, afwezig:function(){ afwezigSheet(); }, prizeuse:function(){ var pz = prijzen().filter(function(x){ return x.key === id; })[0]; act([{op:'add', tab:'ingewisseld', row:{id:uid('i'), beloning_id:id, datum:nowIso(), wie:me()}}, logOp('beloning', me() + ' gebruikte: ' + (pz ? pz.em + ' ' + pz.t : ''))], '🎉 Genoten: ' + (pz ? pz.t : ''), 120); },
+    belset:belSheet, lijstsub:function(){ lijstSub = id; render(); scrollTo(0, 0); }, menuw:function(){ menuW = Number(id); render(); }, menuday:function(){ menuSheet(id); }, afwezig:function(){ afwezigSheet(); }, prizeuse:function(){ var pz = prijzen().filter(function(x){ return x.key === id; })[0]; act([{op:'add', tab:'ingewisseld', row:{id:uid('i'), beloning_id:id, datum:nowIso(), wie:me()}}, logOp('beloning', me() + ' gebruikte: ' + (pz ? pz.em + ' ' + pz.t : ''))], '🎉 Genoten: ' + (pz ? pz.t : ''), 120); },
     spaarok:function(){ spaarBook([id]); }, spaarall:function(){ spaarBook(null); }, spaarno:function(){ act([{op:'update', tab:'uitgaven', id:id, fields:{categorie_id:'intern'}}], 'Telt niet als sparen'); },
     vlsuggadd:function(){ vlSuggAdd(id); }, vlsuggno:function(){ vlSuggNo(id); },
     agcode:function(){ if (!confirm('Heb je het script achter de sheet al bijgewerkt? Anders werkt de nieuwe agenda-link nog niet.')) return; act([{op:'set', key:'agenda_code', value:Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10)}], '🔒 Aparte agenda-code gemaakt'); },
