@@ -1722,6 +1722,7 @@ function homeTaskLine(x){
 function homeView(){
   var h = '';
   h += todayCard();
+  h += agCard();
   var lw = D.curW - 1, kr = D.kras[lw] && D.kras[lw][me()];
   if (kr && local.dismissed !== lw) { var key = lw + '|' + me(), open0 = local.revealed[key];
     h += '<div class="card result"><div class="between"><div class="label">🎟️ Alles af vorige week!</div><button class="small muted" data-a="dismiss" data-w="' + lw + '">Sluiten ✕</button></div>' + (open0 ? '<div class="scratch" style="margin-top:10px"><div class="em">' + kr.em + '</div><b class="small">' + esc(kr.t) + '</b></div>' : '<div class="scratch hidden" style="margin-top:10px" data-a="scratch" data-key="' + esc(key) + '"><div class="em">🎟️</div><b class="small">Kras open!</b></div>') + '</div>'; }
@@ -2783,6 +2784,7 @@ function settingsSheet(){
     '<button class="btn primary full" id="s-save" style="margin-bottom:16px">Opslaan</button>' +
     '<div class="section">Weg en meldingen</div>' +
     '<button class="btn full" data-a="afwezig" style="margin-bottom:10px">✈️ Afwezig of op vakantie</button>' + ntfyBlock() +
+    '<div class="section">Gezamenlijke agenda</div><div class="field"><label>Google Agenda-ID</label><input id="s-ag" value="' + esc(s.google_agenda || '') + '" placeholder="…@group.calendar.google.com" autocapitalize="off" autocomplete="off"><div class="tiny muted" style="margin-top:6px">Te vinden in Google Agenda op de computer: instellingen van de agenda → Agenda integreren → Agenda-ID.</div></div><button class="btn full" data-a="agsave" style="margin-bottom:10px">📅 Agenda koppelen</button>' +
     '<button class="btn full" data-a="log" style="margin-bottom:10px">📜 Logboek</button>' +
     (cfg.demo ? '<div class="card" style="background:var(--card2)"><b>🎭 Je bekijkt de demo.</b><div class="small muted">Willekeurige cijfers, alleen op dit toestel. Jullie echte gegevens worden niet getoond of aangepast.</div></div>' + (cfg.url ? '<button class="btn primary full" style="margin-bottom:10px" data-a="demooff">Terug naar onze gegevens</button>' : '<button class="btn primary full" style="margin-bottom:10px" data-a="leave">Koppelen met Google Sheet</button>') + '<button class="btn full" data-a="resetdemo">🎲 Nieuwe willekeurige demo</button>' :
       '<button class="btn full" style="margin-bottom:10px" data-a="demoon">🎭 Demo tonen (willekeurige cijfers)</button>' +
@@ -3212,6 +3214,99 @@ function todayCard(){
   return '<div class="card vandaag"><div class="between"><div class="label">📌 Vandaag</div><button class="btn small" data-a="gunstnew">🙏 Vraag iets</button></div>' + (L.length ? rows : '<div class="small muted" style="margin-top:8px">Niets met een vaste dag vandaag.</div>' + rows) + '</div>';
 }
 
+// ---------- Gezamenlijke Google Agenda ----------
+// Het script achter de sheet leest en schrijft de agenda (actie 'agenda'). De app bewaart de laatste stand op de telefoon.
+var AG_KEY = 'hq_agenda_v1', ag = loadJ(AG_KEY, {events:[], at:0, err:''}), agBusy = false;
+function agOn(){ return cfg.demo || !!String((D && D.set.google_agenda) || '').trim(); }
+function agDemo(){
+  var T = today0(), at = function(d, h, m){ var x = addD(T, d); x.setHours(h, m || 0); return x.toISOString(); };
+  return [{id:'d1', titel:'Tandarts Cynthia', start:at(0, 16, 30), eind:at(0, 17), heleDag:false, waar:'', hq:''},
+    {id:'d2', titel:'Etentje bij Erwin', start:at(1, 18, 30), eind:at(1, 21), heleDag:false, waar:'Dubbeldam', hq:''},
+    {id:'d3', titel:'🙏 Pakketje ophalen (Auke)', start:at(2, 0), eind:at(3, 0), heleDag:true, waar:'', hq:'gunst'},
+    {id:'d4', titel:'Verjaardag oma', start:at(4, 0), eind:at(5, 0), heleDag:true, waar:'', hq:''},
+    {id:'d5', titel:'Offerte aannemer bespreken', start:at(6, 10), eind:at(6, 11), heleDag:false, waar:'', hq:'app'}];
+}
+function agCall(payload){
+  if (cfg.demo) return new Promise(function(res){
+    var L = ag.events && ag.events.length && ag.demo ? ag.events : agDemo();
+    if (payload.add) { var a = payload.add; L = L.concat([{id:uid('d'), titel:a.titel, start:a.heleDag ? pd(a.datum).toISOString() : a.start, eind:a.heleDag ? addD(pd(a.datum), 1).toISOString() : a.eind, heleDag:!!a.heleDag, waar:'', hq:a.bron || 'app'}]); }
+    if (payload.del) L = L.filter(function(e){ return e.id !== payload.del; });
+    setTimeout(function(){ res({events:L, naam:'Samen (demo)', demo:true}); }, 150);
+  });
+  return fetch(cfg.url, {method:'POST', body:JSON.stringify({code:cfg.code, who:cfg.who || '', action:'agenda', payload:payload})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){ if (!j.ok) throw new Error(j.error || 'Agenda niet bereikbaar'); return j; });
+}
+function agLoad(payload, force){
+  if (!agOn() || agBusy) return Promise.resolve();
+  if (!!cfg.demo !== !!ag.demo && ag.at) ag = {events:[], at:0, err:''};
+  if (!payload && !force && Date.now() - (ag.at || 0) < 4 * 60e3) return Promise.resolve();
+  agBusy = true;
+  return agCall(payload || {}).then(function(j){
+    agBusy = false; ag = {events:(j.events || []).slice().sort(function(a, b){ return String(a.start).localeCompare(String(b.start)); }), at:Date.now(), err:'', naam:j.naam || '', demo:!!j.demo}; saveJ(AG_KEY, ag);
+    if (!document.getElementById('sheet') || payload) render();
+  }).catch(function(e){ agBusy = false; ag.err = e.message || 'Agenda niet bereikbaar'; ag.at = Date.now(); render(); throw e; });
+}
+function agDay(e){ return pd(e.start); }
+function agTime(e){ if (e.heleDag) return 'hele dag'; var s = new Date(e.start); return pad2(s.getHours()) + ':' + pad2(s.getMinutes()); }
+function agDayLbl(d){ var n = ddiff(today0(), d); return n === 0 ? 'Vandaag' : n === 1 ? 'Morgen' : DAGL[d.getDay()].charAt(0).toUpperCase() + DAGL[d.getDay()].slice(1) + ' ' + fmtD(d); }
+function agUpcoming(days){
+  var T = today0(), E = addD(T, days);
+  return (ag.events || []).filter(function(e){ var s = new Date(e.start), en = new Date(e.eind); return en > T && s < E; });
+}
+function agList(L){
+  var last = '', h = '';
+  L.forEach(function(e){
+    var d = agDay(e); if (d < today0()) d = today0();
+    var lbl = agDayLbl(d); if (lbl !== last) { h += '<div class="mhead">' + lbl + '</div>'; last = lbl; }
+    h += '<div class="item" data-a="agopen" data-id="' + esc(e.id) + '" style="cursor:pointer;padding:8px 0"><div style="width:58px;flex-shrink:0" class="tiny muted">' + agTime(e) + '</div><div class="grow"><div class="small" style="font-weight:650">' + esc(e.titel || '(geen titel)') + '</div>' + (e.waar ? '<div class="tiny muted">📍 ' + esc(e.waar) + '</div>' : '') + '</div></div>';
+  });
+  return h;
+}
+function agCard(){
+  if (!agOn()) return '';
+  agLoad();
+  var L = agUpcoming(7);
+  return '<div class="card"><div class="between"><div class="label">📅 Agenda</div><div class="flex"><button class="btn small" data-a="agnew" style="white-space:nowrap">+ Afspraak</button><button class="small muted" data-a="agall" style="white-space:nowrap">alles →</button></div></div>' +
+    (ag.err && !L.length ? '<div class="small" style="color:var(--red);margin-top:8px">⚠️ ' + esc(ag.err) + '</div>' : '') +
+    (L.length ? '<div class="list">' + agList(L.slice(0, 7)) + '</div>' + (L.length > 7 ? '<div class="small muted" data-a="agall" style="cursor:pointer;padding-top:6px">+ nog ' + (L.length - 7) + ' deze week →</div>' : '') : !ag.err ? '<div class="small muted" style="margin-top:8px">' + (ag.at ? 'Niets gepland deze week.' : 'Agenda laden…') + '</div>' : '') + '</div>';
+}
+function agAllSheet(){
+  agLoad(null, true).catch(function(){});
+  var L = agUpcoming(21);
+  sheet('<h2>📅 ' + esc(ag.naam || 'Agenda') + '</h2><div class="small muted" style="margin-bottom:8px">De komende 3 weken uit jullie gezamenlijke Google Agenda. Wat je hier toevoegt, zie je ook meteen in de Agenda-app op jullie iPhones.</div>' +
+    '<button class="btn primary full" data-a="agnew" style="margin-bottom:8px">＋ Afspraak</button><div class="list">' + (L.length ? agList(L) : '<div class="empty">Niets gepland</div>') + '</div>');
+}
+function agOpen(id){
+  var e = (ag.events || []).filter(function(x){ return x.id === id; })[0]; if (!e) return;
+  var d = agDay(e);
+  var bg = sheet('<h2>' + esc(e.titel || '(geen titel)') + '</h2><div class="small" style="line-height:1.6">' + agDayLbl(d) + ' · ' + (e.heleDag ? 'hele dag' : agTime(e) + '–' + pad2(new Date(e.eind).getHours()) + ':' + pad2(new Date(e.eind).getMinutes())) + (e.waar ? '<br>📍 ' + esc(e.waar) : '') + '</div>' +
+    (e.hq ? '<button class="btn red full" style="margin-top:14px" id="ag-del">Verwijderen uit de agenda</button>' : '<div class="tiny muted" style="margin-top:12px">Aanpassen of verwijderen doe je in de Agenda-app. Afspraken die je via HuisQuest maakte, kun je hier ook verwijderen.</div>'));
+  var del = bg.querySelector('#ag-del');
+  if (del) del.onclick = function(){ if (!confirm('“' + e.titel + '” uit de gezamenlijke agenda verwijderen?')) return; closeSheet(); agLoad({del:e.id}).then(function(){ toast('Verwijderd'); }, function(err){ toast('⚠️ ' + err.message); }); };
+}
+// Nieuwe afspraak. pre = {titel, datum, notitie, bron} om vanuit een taak in te vullen
+function agNewSheet(pre){
+  pre = pre || {};
+  var T = today0(), dag = pre.datum || ymd(T);
+  var bg = sheet('<h2>📅 Nieuwe afspraak</h2><div class="field"><label>Wat?</label><input id="ag-t" value="' + esc(pre.titel || '') + '" placeholder="bijv. Tandarts Cynthia"></div>' +
+    '<div class="field"><label>Datum</label><input type="date" id="ag-d" value="' + esc(dag) + '"></div>' +
+    '<div class="field"><label>Hoe laat?</label>' + seg('ag-hd', [['1','Hele dag'],['0','Tijd kiezen']], pre.tijd ? '0' : '1') + '</div>' +
+    '<div class="grid2" id="ag-tijd" style="display:' + (pre.tijd ? '' : 'none') + '"><div class="field"><label>Van</label><input type="time" id="ag-s" value="' + esc(pre.tijd || '19:00') + '"></div><div class="field"><label>Tot</label><input type="time" id="ag-e" value="' + esc(pre.tot || '20:00') + '"></div></div>' +
+    '<div class="field"><label>Notitie (mag leeg)</label><input id="ag-n" value="' + esc(pre.notitie || '') + '"></div>' +
+    '<button class="btn primary full" id="ag-go">In de agenda zetten</button>');
+  segPick(bg, '#ag-hd', function(v){ bg.querySelector('#ag-tijd').style.display = v === '1' ? 'none' : ''; });
+  bg.querySelector('#ag-go').onclick = function(){
+    var t = bg.querySelector('#ag-t').value.trim(), d = bg.querySelector('#ag-d').value, hd = segVal(bg, '#ag-hd') !== '0';
+    if (!t || !d) return toast('Vul in wat en wanneer');
+    var add = {titel:t, datum:d, heleDag:hd, notitie:bg.querySelector('#ag-n').value.trim(), bron:pre.bron || 'app'};
+    if (!hd) { var s = new Date(d + 'T' + (bg.querySelector('#ag-s').value || '19:00') + ':00'), en = new Date(d + 'T' + (bg.querySelector('#ag-e').value || '20:00') + ':00'); if (en <= s) en = new Date(s.getTime() + 3600e3); add.start = s.toISOString(); add.eind = en.toISOString(); }
+    closeSheet(); toast('📅 Bezig…');
+    agLoad({add:add}).then(function(){ toast('📅 Staat in de agenda'); notify(D.other(me()), '📅 ' + me() + ' zette iets in de agenda', t + ' · ' + agDayLbl(pd(d))); }, function(err){ toast('⚠️ ' + err.message); });
+  };
+  if (!pre.titel) setTimeout(function(){ var i = bg.querySelector('#ag-t'); if (i) i.focus(); }, 250);
+}
+
 // ---------- Kun je dit voor mij doen ----------
 function gunstSheet(id){
   var t = id ? taskById(id) : null, T = today0();
@@ -3224,6 +3319,7 @@ function gunstSheet(id){
     '<div class="field"><label>Bijlage (foto, pdf)</label>' + (t && t.bijlage ? '<div class="small" style="margin-bottom:6px"><a href="' + esc(t.bijlage) + '" target="_blank" rel="noopener">📎 ' + esc(t.bijlage_naam || 'bijlage') + '</a> <button class="small muted" id="x-rm">weghalen</button></div>' : '') + '<input type="file" id="x-f"></div>' +
     '<div class="field"><label>Punten</label>' + seg('g-p', [[5,'5'],[10,'10'],[15,'15'],[25,'25']], t ? num(t.xp) : 10) + '</div>' +
     '<button class="btn primary full" id="g-go">' + (t ? 'Opslaan' : 'Vragen') + '</button>' +
+    (t && agOn() ? '<button class="btn full" style="margin-top:10px" id="g-ag">📅 Zet in de gezamenlijke agenda</button>' : '') +
     (t ? (t.status === 'klaar' ? '<button class="btn full" style="margin-top:10px" data-a="gunstterug" data-id="' + esc(t.id) + '">Terugzetten</button>' : '<button class="btn green full" style="margin-top:10px" data-a="complete" data-id="' + esc(t.id) + '">✅ Gedaan</button>') + '<button class="btn red full" style="margin-top:10px" id="g-del">Verwijderen</button>' : ''));
   segPick(bg, '#g-w'); segPick(bg, '#g-p'); segPick(bg, '#g-s'); segPick(bg, '#x-pr');
   var rmd = false, rmb = bg.querySelector('#x-rm'); if (rmb) rmb.onclick = function(){ rmd = true; rmb.textContent = 'wordt weggehaald'; };
@@ -3242,6 +3338,16 @@ function gunstSheet(id){
     apiUpload(file).then(function(url){ f.bijlage = url; f.bijlage_naam = file.name.slice(0, 40); go(); }).catch(function(e){ toast('⚠️ Bijlage mislukt: ' + (e.message || '')); });
   };
   var del = bg.querySelector('#g-del'); if (del) del.onclick = function(){ closeSheet(); act([{op:'remove', tab:'taken', id:t.id}], 'Verwijderd'); };
+  var gag = bg.querySelector('#g-ag'); if (gag) gag.onclick = function(){ agNewSheet({titel:(t.soort === 'extra' ? '➕ ' : '🙏 ') + t.titel + ' (' + t.geclaimd_door + ')', datum:asDate(t.dag) ? ymd(asDate(t.dag)) : ymd(today0()), bron:'gunst'}); };
+}
+function agSaveId(){
+  var i = document.getElementById('s-ag'); if (!i) return;
+  var v = i.value.trim(); closeSheet();
+  act([{op:'set', key:'google_agenda', value:v}], v ? '📅 Agenda gekoppeld' : 'Agenda ontkoppeld');
+  ag = {events:[], at:0, err:''}; saveJ(AG_KEY, ag);
+  // Eerst de instelling laten opslaan, dan pas de agenda ophalen
+  var tries = 0, go = function(){ if ((queue.length || busy) && tries++ < 40) return setTimeout(go, 500); agLoad(null, true).then(function(){ if (v) toast('📅 Agenda gevonden'); }, function(e){ toast('⚠️ ' + e.message); }); };
+  if (v) setTimeout(go, 300);
 }
 function gunstRow(t){
   var done = t.status === 'klaar', d = asDate(t.dag), T = today0();
@@ -3516,7 +3622,7 @@ document.addEventListener('click', function(e){
     wtok:function(){ wtOk(id, el.dataset.w); }, wtunskip:function(){ wtUnskip(id, el.dataset.w); },
     tx:function(){ txSheet(id); }, catd:function(){ catDetail(id); }, catbudget:function(){ catSheet(id); }, rules:rulesSheet, alltx:function(){ showAll = true; render(); },
     zakov:function(){ ovWho = 'Zakelijk'; tab = 'financien'; finSub = 'maand'; render(); scrollTo(0, 0); },
-    belset:belSheet, lijstsub:function(){ lijstSub = id; render(); scrollTo(0, 0); }, menuw:function(){ menuW = Number(id); render(); }, menuday:function(){ menuSheet(id); }, afwezig:function(){ afwezigSheet(); }, prizeuse:function(){ var pz = prijzen().filter(function(x){ return x.key === id; })[0]; act([{op:'add', tab:'ingewisseld', row:{id:uid('i'), beloning_id:id, datum:nowIso(), wie:me()}}, logOp('beloning', me() + ' gebruikte: ' + (pz ? pz.em + ' ' + pz.t : ''))], '🎉 Genoten: ' + (pz ? pz.t : ''), 120); },
+    belset:belSheet, agnew:function(){ agNewSheet(); }, agall:agAllSheet, agopen:function(){ agOpen(id); }, agsave:agSaveId, lijstsub:function(){ lijstSub = id; render(); scrollTo(0, 0); }, menuw:function(){ menuW = Number(id); render(); }, menuday:function(){ menuSheet(id); }, afwezig:function(){ afwezigSheet(); }, prizeuse:function(){ var pz = prijzen().filter(function(x){ return x.key === id; })[0]; act([{op:'add', tab:'ingewisseld', row:{id:uid('i'), beloning_id:id, datum:nowIso(), wie:me()}}, logOp('beloning', me() + ' gebruikte: ' + (pz ? pz.em + ' ' + pz.t : ''))], '🎉 Genoten: ' + (pz ? pz.t : ''), 120); },
     spaarok:function(){ spaarBook([id]); }, spaarall:function(){ spaarBook(null); }, spaarno:function(){ act([{op:'update', tab:'uitgaven', id:id, fields:{categorie_id:'intern'}}], 'Telt niet als sparen'); },
     vlsuggadd:function(){ vlSuggAdd(id); }, vlsuggno:function(){ vlSuggNo(id); },
     agcode:function(){ if (!confirm('Heb je het script achter de sheet al bijgewerkt? Anders werkt de nieuwe agenda-link nog niet.')) return; act([{op:'set', key:'agenda_code', value:Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10)}], '🔒 Aparte agenda-code gemaakt'); },
