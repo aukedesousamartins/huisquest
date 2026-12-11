@@ -263,6 +263,29 @@ a{color:var(--blue)}
 @keyframes up{from{transform:translateY(100%)}to{transform:none}}
 @keyframes drop{from{transform:translate(-50%,20px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 @keyframes pop{0%{transform:scale(.2) rotate(-20deg)}100%{transform:none}}
+/* Versie 7: meer lucht, Apple-achtig */
+:root{--radius:22px}
+.app{padding-left:18px;padding-right:18px}
+.card{padding:18px;margin-bottom:18px;border-radius:22px}
+.row{gap:14px}
+.row>.card{margin-bottom:18px}
+.tiles{gap:14px;margin-bottom:18px}
+.tile{border-radius:22px;padding:16px;min-height:132px}
+.tile.wide{min-height:100px}
+.metrics{gap:14px;margin-bottom:18px}
+.metric{border-radius:18px;padding:14px 16px}
+.actions{gap:12px;margin-bottom:18px}
+.task,.tasklist .task{border-radius:20px;padding:16px;margin-bottom:12px}
+.section{margin:30px 0 12px;font-size:14px}
+.chips{gap:10px;margin:2px 0 18px}
+.seg{border-radius:14px}
+.seg.segs{margin-bottom:18px!important}
+.list .item{padding:14px 0}
+.mgrid{gap:12px;margin-bottom:4px}
+.mi{border-radius:20px;padding:14px;min-height:66px;border:0}
+.sq4 .tile{aspect-ratio:auto;min-height:118px}
+.top{margin-bottom:18px}
+@media (min-width:760px){.dash{gap:18px}}
 </style>
 </head>
 <body>
@@ -1065,13 +1088,13 @@ function render(){
 
 function topBar(){
   var st = cfg.demo ? '<span class="sync"' + (cfg.url ? ' data-a="demooff" style="cursor:pointer"' : '') + '><i class="dot demo"></i>Demo' + (cfg.url ? ' ✕' : '') + '</span>' : online ? '<span class="sync"><i class="dot"></i>Live</span>' : '<span class="sync"><i class="dot off"></i>Offline</span>';
-  return (tab === 'huis' ? '<button class="small muted" data-tab="home" style="margin-bottom:6px">‹ Home</button>' : '') + '<div class="top"><div><h1>' + (TITLES[tab] || 'HuisQuest') + '</h1><div class="sub">Hoi ' + esc(me()) + ' · ' + st + '</div></div><div class="flex"><button class="iconbtn" data-a="refreshnow" aria-label="Vernieuwen">🔄</button><button class="iconbtn" data-a="search" aria-label="Zoeken">🔍</button><button class="iconbtn" data-a="settings" aria-label="Instellingen">⚙️</button></div></div>';
+  return (tab === 'huis' ? '<button class="small muted" data-tab="home" style="margin-bottom:6px">‹ Home</button>' : tab === 'winkel' ? '<button class="small muted" data-tab="menu" style="margin-bottom:6px">‹ Menu</button>' : '') + '<div class="top"><div><h1>' + (TITLES[tab] || 'HuisQuest') + '</h1><div class="sub">Hoi ' + esc(me()) + ' · ' + st + '</div></div><div class="flex"><button class="iconbtn" data-a="refreshnow" aria-label="Vernieuwen">🔄</button><button class="iconbtn" data-a="search" aria-label="Zoeken">🔍</button><button class="iconbtn" data-a="settings" aria-label="Instellingen">⚙️</button></div></div>';
 }
 
 function navBar(){
-  var open = D ? weekAll(me()).filter(function(x){ return !x.done; }).length : 0, nbs = D ? bsOpen().length : 0, cur = tab === 'huis' ? 'home' : tab;
+  var open = D ? weekAll(me()).filter(function(x){ return !x.done; }).length : 0, nbs = D ? bsOpen().length : 0, cur = tab === 'huis' ? 'home' : tab === 'winkel' ? 'menu' : tab;
   return '<nav class="nav"><div class="in">' + NAV.map(function(it){
-    var b = it[0] === 'taken' ? open : it[0] === 'boodschappen' ? nbs : it[0] === 'winkel' && D ? D.readyCount + koopWacht().filter(function(a){ return a.wie !== me(); }).length : 0;
+    var b = it[0] === 'taken' ? open : it[0] === 'boodschappen' ? nbs : it[0] === 'menu' && D ? D.readyCount + koopWacht().filter(function(a){ return a.wie !== me(); }).length : 0;
     return '<button class="' + (cur === it[0] ? 'on' : '') + '" data-tab="' + it[0] + '"><b>' + it[1] + '</b>' + it[2] + (b ? '<span class="badge">' + b + '</span>' : '') + '</button>';
   }).join('') + '</div></nav>';
 }
@@ -1783,7 +1806,7 @@ function demoOnderhoud(){
 
 // ================= Versie 2: home, taken, huis, financiën, boodschappen =================
 var finWho = 'alles', finSub = 'over', ohPlanSub = 'plan', bsQ = '';
-var NAV = [['home','🏠','Home'],['financien','💶','Financiën'],['taken','🧹','Taken'],['boodschappen','🛒','Lijst'],['winkel','🛍️','Winkel'],['menu','🗂️','Menu']];
+var NAV = [['home','🏠','Home'],['financien','💶','Financiën'],['taken','🧹','Taken'],['boodschappen','🛒','Lijst'],['menu','🗂️','Menu']];
 var TITLES = {home:'HuisQuest', financien:'Financiën', huis:'Huis', taken:'Taken van de week', boodschappen:'Boodschappen', winkel:'Winkel', menu:'Menu'};
 
 // ---------- Alle taken van deze week, voor één persoon of iedereen ----------
