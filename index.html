@@ -285,6 +285,16 @@ a{color:var(--blue)}
 .mi{border-radius:20px;padding:14px;min-height:66px;border:0}
 .sq4 .tile{aspect-ratio:auto;min-height:118px}
 .task.late{box-shadow:none}
+.top{margin:6px 0 20px}
+.top h1{font-size:32px;font-weight:800;letter-spacing:-.6px;line-height:1.1}
+.nav{padding:6px 10px calc(6px + var(--safe-b))}
+.nav .in{max-width:480px;justify-content:space-between}
+.nav button{flex:1 1 0;gap:3px;padding:6px 0 2px;font-size:10.5px;font-weight:600;letter-spacing:.1px;color:var(--muted)}
+.nav button .ni{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav button .ni .f{fill:currentColor;stroke:none}
+.nav button.on{color:var(--accent2)}
+.nav button.on .ni{stroke-width:2}
+.nav .badge{top:0;right:calc(50% - 24px);font-size:10px;padding:1px 5px;min-width:17px;text-align:center}
 .bsl .item{padding:9px 0;gap:10px}
 .bsl .item .check{width:24px!important;height:24px!important}
 .bsl .mhead{margin-top:6px}
@@ -1128,18 +1138,9 @@ function render(){
   if (fe) { var n = root.querySelector(fe); if (n) { if (fid && fe === '#' + fid) n.value = fval; try { n.focus({preventScroll:true}); } catch(e){ n.focus(); } } }
 }
 
-function topBar(){
-  var st = cfg.demo ? '<span class="sync"' + (cfg.url ? ' data-a="demooff" style="cursor:pointer"' : '') + '><i class="dot demo"></i>Demo' + (cfg.url ? ' ✕' : '') + '</span>' : online ? '<span class="sync"><i class="dot"></i>Live</span>' : '<span class="sync"><i class="dot off"></i>Offline</span>';
-  return (tab === 'huis' ? '<button class="small muted" data-tab="home" style="margin-bottom:6px">‹ Home</button>' : tab === 'winkel' || tab === 'financien' ? '<button class="small muted" data-tab="menu" style="margin-bottom:6px">‹ Menu</button>' : '') + '<div class="top"><div><h1>' + (TITLES[tab] || 'HuisQuest') + '</h1><div class="sub">Hoi ' + esc(me()) + ' · ' + st + '</div></div><div class="flex"><button class="iconbtn" data-a="refreshnow" aria-label="Vernieuwen">🔄</button><button class="iconbtn" data-a="search" aria-label="Zoeken">🔍</button><button class="iconbtn" data-a="settings" aria-label="Instellingen">⚙️</button></div></div>';
-}
 
-function navBar(){
-  var open = D ? weekAll(me()).filter(function(x){ return !x.done; }).length : 0, nbs = D ? bsOpen().length : 0, cur = tab === 'huis' ? 'home' : tab === 'winkel' || tab === 'financien' ? 'menu' : tab;
-  return '<nav class="nav"><div class="in">' + NAV.map(function(it){
-    var b = it[0] === 'taken' ? open : it[0] === 'boodschappen' ? nbs : it[0] === 'menu' && D ? D.readyCount + koopWacht().filter(function(a){ return a.wie !== me(); }).length : 0;
-    return '<button class="' + (cur === it[0] ? 'on' : '') + '" data-tab="' + it[0] + '"><b>' + it[1] + '</b>' + it[2] + (b ? '<span class="badge">' + b + '</span>' : '') + '</button>';
-  }).join('') + '</div></nav>';
-}
+
+
 
 // ---------- Home ----------
 
@@ -1851,7 +1852,7 @@ function demoOnderhoud(){
 
 // ================= Versie 2: home, taken, huis, financiën, boodschappen =================
 var finWho = 'alles', finSub = 'over', ohPlanSub = 'plan', bsQ = '';
-var NAV = [['home','🏠','Home'],['taken','🧹','Taken'],['doelen','🎯','Doelen'],['boodschappen','🛒','Lijst'],['menu','🗂️','Menu']];
+var NAV = [['home','🏠','Home'],['doelen','🎯','Doelen'],['taken','🧹','Taken'],['boodschappen','🛒','Lijst'],['menu','🗂️','Menu']];
 var TITLES = {home:'HuisQuest', financien:'Financiën', huis:'Huis', taken:'Taken van de week', boodschappen:'Boodschappen', winkel:'Winkel', menu:'Menu', doelen:'Doelen'};
 
 // ---------- Alle taken van deze week, voor één persoon of iedereen ----------
@@ -4553,13 +4554,17 @@ function homeEditSheet(){
   var row = function(id){ var d = W_DEF.filter(function(w){ return w[0] === id; })[0], cur = wSize(id);
     return '<div class="item" data-w="' + id + '" style="gap:8px"><div class="flex" style="flex-direction:column;gap:4px"><button class="btn small" data-mv="-1" style="padding:4px 10px" aria-label="Omhoog">↑</button><button class="btn small" data-mv="1" style="padding:4px 10px" aria-label="Omlaag">↓</button></div><div class="grow"><div class="small" style="font-weight:700;margin-bottom:6px' + (cur === 'uit' ? ';opacity:.5' : '') + '">' + esc(d[1]) + '</div>' +
       '<div class="seg" style="padding:3px">' + d[2].concat(['uit']).map(function(m){ return '<button data-sz="' + m + '" class="' + (cur === m ? 'on' : '') + '" style="padding:6px 4px;font-size:12px">' + MAAT[m] + '</button>'; }).join('') + '</div></div></div>'; };
-  var bg = sheet('<h2>✏️ Home aanpassen</h2><div class="small muted" style="margin-bottom:8px">Verplaats met ↑ ↓ en kies de grootte. Klein = halve breedte, twee naast elkaar. Dit geldt alleen voor jou; ' + esc(D.other(me())) + ' stelt een eigen home in.</div><div class="list" id="he-list">' + wOrder().map(row).join('') + '</div><button class="btn full" id="he-reset" style="margin-top:12px">Standaard herstellen</button>');
+  var bg = sheet('<h2>✏️ Home aanpassen</h2><div class="small muted" style="margin-bottom:8px">Verplaats met ↑ ↓ en kies de grootte. Klein = halve breedte, twee naast elkaar. Dit geldt alleen voor jou; ' + esc(D.other(me())) + ' stelt een eigen home in.</div><div class="list" id="he-list">' + wOrder().filter(function(id){ return wSize(id) !== 'uit'; }).concat(wOrder().filter(function(id){ return wSize(id) === 'uit'; })).map(row).join('') + '</div><button class="btn full" id="he-reset" style="margin-top:12px">Standaard herstellen</button>');
   var list = bg.querySelector('#he-list'), save = function(){ homeDraftGet().order = Array.prototype.map.call(list.querySelectorAll('[data-w]'), function(n){ return n.dataset.w; }); render(); homeSave(); };
   list.addEventListener('click', function(e){
     var it = e.target.closest('[data-w]'); if (!it) return;
     var mv = e.target.closest('[data-mv]'), sz = e.target.closest('[data-sz]');
     if (mv) { if (mv.dataset.mv === '-1' && it.previousElementSibling) list.insertBefore(it, it.previousElementSibling); else if (mv.dataset.mv === '1' && it.nextElementSibling) list.insertBefore(it.nextElementSibling, it); it.scrollIntoView({block:'nearest'}); save(); }
-    if (sz) { it.querySelectorAll('[data-sz]').forEach(function(b){ b.classList.toggle('on', b === sz); }); it.querySelector('.small').style.opacity = sz.dataset.sz === 'uit' ? .5 : ''; homeDraftGet().size[it.dataset.w] = sz.dataset.sz; save(); }
+    if (sz) { var wasUit = !!it.querySelector('[data-sz="uit"].on'), nowUit = sz.dataset.sz === 'uit';
+      it.querySelectorAll('[data-sz]').forEach(function(b){ b.classList.toggle('on', b === sz); }); it.querySelector('.small').style.opacity = nowUit ? .5 : ''; homeDraftGet().size[it.dataset.w] = sz.dataset.sz;
+      if (nowUit && !wasUit) list.appendChild(it);
+      else if (wasUit && !nowUit) { var fu = Array.prototype.filter.call(list.querySelectorAll('[data-w]'), function(n){ return n !== it && n.querySelector('[data-sz="uit"].on'); })[0]; if (fu) list.insertBefore(it, fu); }
+      it.scrollIntoView({block:'nearest'}); save(); }
   });
   bg.querySelector('#he-reset').onclick = function(){ if (!confirm('Home terugzetten naar de standaard?')) return; homeDraft = null; clearTimeout(homeSaveT); closeSheet(); act([{op:'set', key:'home_layout_' + me(), value:JSON.stringify({order:[], size:{}})}], 'Home teruggezet'); };
 }
@@ -4828,6 +4833,7 @@ function menuView(){
       it('✏️', 'Home aanpassen', 'alleen voor jou', A('homeedit')),
       it('🌗', 'Weergave', {auto:'automatisch', licht:'licht', donker:'donker'}[themeMode()], A('thema')),
       it('✈️', 'Afwezig', 'vakantie of weg', A('afwezig')),
+      it('🔄', 'Vernieuwen', 'nieuwste gegevens ophalen', A('refreshnow')),
       it('🔍', 'Zoeken', '', A('search')),
       it('⚙️', 'Instellingen', '', A('settings'))]);
 }
@@ -4876,6 +4882,27 @@ function persSparen(p){
     '<button class="btn primary full" data-a="deposit" style="margin-bottom:18px">💶 Storten of opnemen</button>' +
     '<div class="section" style="margin-top:0">Stortingen</div><div class="card list">' + (L.length ? L.slice(0, 20).map(function(x){ var pot = D.pots.filter(function(q){ return q.id === x.potje_id; })[0];
       return '<div class="item"><div class="ic" style="width:36px;height:36px;font-size:17px">' + esc(pot ? pot.emoji : '🐷') + '</div><div class="grow"><div class="small" style="font-weight:650">' + esc(pot ? pot.naam : 'Sparen') + '</div><div class="tiny muted">' + fmtD(pd(x.datum)) + (p === '' && x.wie ? ' · ' + esc(x.wie) : '') + '</div></div><b class="small" style="color:' + (num(x.bedrag) < 0 ? 'var(--red)' : 'var(--green)') + '">' + (num(x.bedrag) > 0 ? '+' : '') + E(num(x.bedrag)) + '</b></div>'; }).join('') : '<div class="empty">Nog geen stortingen</div>') + '</div>';
+}
+
+// ---------- Kop en tabbalk ----------
+var NAVI = {
+  home:'<path d="M3.5 10.5 12 3.8l8.5 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-4.2v-5.6H9.2v5.6H5A1.5 1.5 0 0 1 3.5 19z"/>',
+  doelen:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.3" class="f"/>',
+  taken:'<rect x="4" y="3.8" width="16" height="16.4" rx="3.2"/><path d="m8 12.2 2.6 2.6L16.2 9"/>',
+  boodschappen:'<path d="M3.2 4.5h2.3l2.1 10.4a1.6 1.6 0 0 0 1.6 1.3h7.7a1.6 1.6 0 0 0 1.6-1.2l1.6-6.6H6.4"/><circle cx="9.6" cy="19.6" r="1.25" class="f"/><circle cx="17" cy="19.6" r="1.25" class="f"/>',
+  menu:'<rect x="4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="1.8"/>'};
+function navBar(){
+  var open = D ? weekAll(me()).filter(function(x){ return !x.done; }).length : 0, nbs = D ? bsOpen().length : 0;
+  var cur = tab === 'huis' ? 'home' : tab === 'winkel' || tab === 'financien' ? 'menu' : tab;
+  return '<nav class="nav"><div class="in">' + NAV.map(function(it){
+    var b = it[0] === 'taken' ? open : it[0] === 'boodschappen' ? nbs : it[0] === 'menu' && D ? D.readyCount + koopWacht().filter(function(a){ return a.wie !== me(); }).length : 0;
+    return '<button class="' + (cur === it[0] ? 'on' : '') + '" data-tab="' + it[0] + '"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true">' + (NAVI[it[0]] || '') + '</svg><span>' + it[2] + '</span>' + (b ? '<span class="badge">' + b + '</span>' : '') + '</button>';
+  }).join('') + '</div></nav>';
+}
+function topBar(){
+  var st = cfg.demo ? '<span class="sync"' + (cfg.url ? ' data-a="demooff" style="cursor:pointer"' : '') + '><i class="dot demo"></i>Demo' + (cfg.url ? ' ✕' : '') + '</span>' : !online ? '<span class="sync"><i class="dot off"></i>Offline</span>' : '';
+  var back = tab === 'huis' ? '<button class="small muted" data-tab="home" style="margin-bottom:6px">‹ Home</button>' : tab === 'winkel' || tab === 'financien' ? '<button class="small muted" data-tab="menu" style="margin-bottom:6px">‹ Menu</button>' : '';
+  return back + '<div class="top"><div><h1>' + esc(tab === 'home' ? me() : (TITLES[tab] || 'HuisQuest')) + '</h1>' + (st ? '<div class="sub">' + st + '</div>' : '') + '</div></div>';
 }
 
 // ================= Start =================
