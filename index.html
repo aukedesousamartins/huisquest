@@ -284,6 +284,7 @@ a{color:var(--blue)}
 .mgrid{gap:12px;margin-bottom:4px}
 .mi{border-radius:20px;padding:14px;min-height:66px;border:0}
 .sq4 .tile{aspect-ratio:auto;min-height:118px}
+.task.late{box-shadow:none}
 .top{margin-bottom:18px}
 @media (min-width:760px){.dash{gap:18px}}
 </style>
@@ -3403,8 +3404,6 @@ function takenView(){
   var tot = sum(D.spelers, function(n){ return planned[n]; }) || 1;
   if (takSeg === 'alles' || takSeg === 'week') h += '<div class="card"><div class="between"><div class="label">' + wLabel(D.curW) + '</div><span class="small muted">' + leftTxt() + ' · nog ' + open.length + ' open</span></div>' +
     '<div class="bar green thin" style="margin:10px 0 6px"><i style="width:' + Math.round((all.length ? (all.length - open.length) / all.length : 1) * 100) + '%"></i></div>' +
-    '<div class="small muted" style="margin-top:8px">Verdeling weektaken</div><div class="split">' + D.spelers.map(function(n){ return '<i style="width:' + (planned[n] / tot * 100) + '%;background:' + pColor(n) + '"></i>'; }).join('') + '</div>' +
-    '<div class="small">' + D.spelers.map(function(n){ return '<span style="color:' + pColor(n) + '">●</span> ' + esc(n) + ' ' + (wp[n] || 0) + ' punten'; }).join(' · ') + '</div>' +
     '<div class="tiny muted" style="margin-top:8px">Tik op een taak voor een notitie of om hem gedeeltelijk af te vinken. Swipe naar rechts = klaar. Weg? <a href="#" data-a="afwezig">✈️ Zet afwezig</a></div></div>';
   var sec = function(title, n){ return '<div class="section">' + title + (n != null ? ' <span class="muted">· ' + n + '</span>' : '') + '</div>'; };
   if (takSeg === 'alles' && G.length) h += sec('🙏 Gunsten en extra taken') + '<div class="tasklist">' + G.slice().sort(function(a, b){ return (a.status === 'klaar') - (b.status === 'klaar') || prioRank(a) - prioRank(b) || String(a.dag || 'z').localeCompare(String(b.dag || 'z')); }).map(gunstRow).join('') + '</div>';
