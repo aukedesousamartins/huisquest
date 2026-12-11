@@ -4011,7 +4011,7 @@ document.addEventListener('click', function(e){
   if (el.dataset.mon) { ovMonth = mFromIdx(mIdx(ovMonth) + Number(el.dataset.mon)); render(); return; }
   if (el.dataset.who) { cfg.who = el.dataset.who; saveCfg(cfg); render(); refresh(); return; }
   var a = el.dataset.a, id = el.dataset.id;
-  var V4 = {search:searchSheet, thema:themeSheet, mtoggle:function(){ local.menuOpen = local.menuOpen || {}; local.menuOpen[id] = !local.menuOpen[id]; saveJ(LOCAL_KEY, local); render(); }, winsub:function(){ winSub = id; render(); scrollTo(0, 0); }, finsub:function(){ closeSheet(); tab = 'financien'; finSub = id; render(); scrollTo(0, 0); }, fper:function(){ finPerson = id; if (el.dataset.sub) persSub = el.dataset.sub; tab = 'financien'; finSub = 'pers'; render(); scrollTo(0, 0); }, persub:function(){ persSub = id; render(); }, spsub:function(){ spaarSub = id; render(); }, go:function(){ goTo(id); }, schnew:function(){ schuldSheet('', id); }, schedit:function(){ schuldSheet(id); }, refreshnow:refreshNow, liggen:liggenSheet, homeedit:homeEditSheet, dank:function(){ dankSheet(el.dataset.r || ''); }, tijdset:tijdSetupSheet, chnew:function(){ chSheet(''); }, chopen:function(){ chSheet(id); }, chplus:function(){ chPlus(id); }, chmin:function(){ chPlus(id, true); }, bdadd:function(){ bdAdd(el.dataset.c); }, bdopen:function(){ bdSheet(id); }, bddone:function(){ bdDone(id); }, vjlist:vjListSheet, bdquick:bdQuickSheet, vjnew:function(){ vjEditSheet(''); }, vjedit:function(){ vjEditSheet(id); }, mt:mtSheet, btwdone:btwDone, samenshopadd:samenShopSheet, samendel:function(){ var L = samenWinkel(), x = L.filter(function(y){ return y.id === id; })[0]; if (x && confirm('"' + x.naam + '" uit de samen-winkel halen?')) act([jop('samenwinkel', L.filter(function(y){ return y.id !== id; }))], 'Verwijderd'); }, buysamen:function(){ samenBuy(id); }, gunstnew:function(){ gunstSheet(''); }, gunstopen:function(){ gunstSheet(id); },
+  var V4 = {search:searchSheet, homecopy:homeCopyFrom, thema:themeSheet, mtoggle:function(){ local.menuOpen = local.menuOpen || {}; local.menuOpen[id] = !local.menuOpen[id]; saveJ(LOCAL_KEY, local); render(); }, winsub:function(){ winSub = id; render(); scrollTo(0, 0); }, finsub:function(){ closeSheet(); tab = 'financien'; finSub = id; render(); scrollTo(0, 0); }, fper:function(){ finPerson = id; if (el.dataset.sub) persSub = el.dataset.sub; tab = 'financien'; finSub = 'pers'; render(); scrollTo(0, 0); }, persub:function(){ persSub = id; render(); }, spsub:function(){ spaarSub = id; render(); }, go:function(){ goTo(id); }, schnew:function(){ schuldSheet('', id); }, schedit:function(){ schuldSheet(id); }, refreshnow:refreshNow, liggen:liggenSheet, homeedit:homeEditSheet, dank:function(){ dankSheet(el.dataset.r || ''); }, tijdset:tijdSetupSheet, chnew:function(){ chSheet(''); }, chopen:function(){ chSheet(id); }, chplus:function(){ chPlus(id); }, chmin:function(){ chPlus(id, true); }, bdadd:function(){ bdAdd(el.dataset.c); }, bdopen:function(){ bdSheet(id); }, bddone:function(){ bdDone(id); }, vjlist:vjListSheet, bdquick:bdQuickSheet, vjnew:function(){ vjEditSheet(''); }, vjedit:function(){ vjEditSheet(id); }, mt:mtSheet, btwdone:btwDone, samenshopadd:samenShopSheet, samendel:function(){ var L = samenWinkel(), x = L.filter(function(y){ return y.id === id; })[0]; if (x && confirm('"' + x.naam + '" uit de samen-winkel halen?')) act([jop('samenwinkel', L.filter(function(y){ return y.id !== id; }))], 'Verwijderd'); }, buysamen:function(){ samenBuy(id); }, gunstnew:function(){ gunstSheet(''); }, gunstopen:function(){ gunstSheet(id); },
     gunstterug:function(){ closeSheet(); act([{op:'update', tab:'taken', id:id, fields:{status:'geclaimd', klaar_door:'', klaar_op:''}}], 'Teruggezet'); },
     wtok:function(){ wtOk(id, el.dataset.w); }, wtunskip:function(){ wtUnskip(id, el.dataset.w); },
     tx:function(){ txSheet(id); }, catd:function(){ catDetail(id); }, catbudget:function(){ catSheet(id); }, rules:rulesSheet, alltx:function(){ showAll = true; render(); },
@@ -4501,7 +4501,7 @@ function belangrijkRows(){
 var remDone = {};
 function runReminders(){
   if (!D || cfg.demo || !cfg.who) return;
-  try { homeMigrate(); } catch(e){}
+  try { homeMigrate(); homeCopyOnce(); } catch(e){}
   var ops = [], gem = jset('meldingen_gestuurd', {}); if (typeof gem !== 'object' || Array.isArray(gem)) gem = {};
   var send = function(key, to, title, msg){ if (gem[key] || remDone[key]) return; remDone[key] = 1; gem[key] = ymd(today0()); to.forEach(function(n){ ntfyPost(ntfyTopic(n), title, msg); }); ops.push(1); };
   vjSorted().forEach(function(x){ if (x.v.melding === 'ja' && x.days > 0 && x.days <= 30) send('vj|' + x.v.id + '|' + x.d.getFullYear(), D.spelers, '🎂 ' + x.v.naam + ' is ' + vjWhen(x) + ' jarig', 'Op ' + fmtD(x.d, true) + (x.v.idee ? ' · cadeau-idee: ' + x.v.idee : ' · tijd voor een cadeau-idee')); });
@@ -4556,7 +4556,7 @@ function homeEditSheet(){
   var row = function(id){ var d = W_DEF.filter(function(w){ return w[0] === id; })[0], cur = wSize(id);
     return '<div class="item" data-w="' + id + '" style="gap:8px"><div class="flex" style="flex-direction:column;gap:4px"><button class="btn small" data-mv="-1" style="padding:4px 10px" aria-label="Omhoog">↑</button><button class="btn small" data-mv="1" style="padding:4px 10px" aria-label="Omlaag">↓</button></div><div class="grow"><div class="small" style="font-weight:700;margin-bottom:6px' + (cur === 'uit' ? ';opacity:.5' : '') + '">' + esc(d[1]) + '</div>' +
       '<div class="seg" style="padding:3px">' + d[2].concat(['uit']).map(function(m){ return '<button data-sz="' + m + '" class="' + (cur === m ? 'on' : '') + '" style="padding:6px 4px;font-size:12px">' + MAAT[m] + '</button>'; }).join('') + '</div></div></div>'; };
-  var bg = sheet('<h2>✏️ Home aanpassen</h2><div class="small muted" style="margin-bottom:8px">Verplaats met ↑ ↓ en kies de grootte. Klein = halve breedte, twee naast elkaar. Dit geldt alleen voor jou; ' + esc(D.other(me())) + ' stelt een eigen home in.</div><div class="list" id="he-list">' + wOrder().filter(function(id){ return wSize(id) !== 'uit'; }).concat(wOrder().filter(function(id){ return wSize(id) === 'uit'; })).map(row).join('') + '</div><button class="btn full" id="he-reset" style="margin-top:12px">Standaard herstellen</button>');
+  var bg = sheet('<h2>✏️ Home aanpassen</h2><div class="small muted" style="margin-bottom:8px">Verplaats met ↑ ↓ en kies de grootte. Klein = halve breedte, twee naast elkaar. Dit geldt alleen voor jou; ' + esc(D.other(me())) + ' stelt een eigen home in.</div><div class="list" id="he-list">' + wOrder().filter(function(id){ return wSize(id) !== 'uit'; }).concat(wOrder().filter(function(id){ return wSize(id) === 'uit'; })).map(row).join('') + '</div><button class="btn full" data-a="homecopy" style="margin-top:12px">📋 Indeling van ' + esc(D.other(me())) + ' overnemen</button><button class="btn full" id="he-reset" style="margin-top:10px">Standaard herstellen</button>');
   var list = bg.querySelector('#he-list'), save = function(){ homeDraftGet().order = Array.prototype.map.call(list.querySelectorAll('[data-w]'), function(n){ return n.dataset.w; }); render(); homeSave(); };
   list.addEventListener('click', function(e){
     var it = e.target.closest('[data-w]'); if (!it) return;
@@ -4905,6 +4905,18 @@ function topBar(){
   var st = cfg.demo ? '<span class="sync"' + (cfg.url ? ' data-a="demooff" style="cursor:pointer"' : '') + '><i class="dot demo"></i>Demo' + (cfg.url ? ' ✕' : '') + '</span>' : !online ? '<span class="sync"><i class="dot off"></i>Offline</span>' : '';
   var back = tab === 'huis' ? '<button class="small muted" data-tab="home" style="margin-bottom:6px">‹ Home</button>' : tab === 'winkel' || tab === 'financien' ? '<button class="small muted" data-tab="menu" style="margin-bottom:6px">‹ Menu</button>' : '';
   return back + '<div class="top"><div><h1>' + esc(tab === 'home' ? me() : (TITLES[tab] || 'HuisQuest')) + '</h1>' + (st ? '<div class="sub">' + st + '</div>' : '') + '</div></div>';
+}
+
+// Eenmalig: Cynthia krijgt de huidige home-indeling van Auke als basis (daarna past ze hem zelf aan)
+function homeCopyOnce(){
+  if (!D || cfg.demo || D.set.home_kopie_1 === '1' || D.spelers.length < 2) return;
+  var a = D.spelers[0], b = D.spelers[1], src = D.set['home_layout_' + a] || D.set.home_layout || JSON.stringify({order:[], size:{}});
+  act([{op:'set', key:'home_layout_' + b, value:src}, {op:'set', key:'home_kopie_1', value:'1'}], null, 0, true);
+}
+function homeCopyFrom(){
+  var o = D.other(me()), src = D.set['home_layout_' + o]; if (!src) return toast(o + ' heeft nog geen eigen indeling');
+  if (!confirm('De home-indeling van ' + o + ' overnemen? Je eigen indeling wordt vervangen.')) return;
+  homeDraft = null; closeSheet(); act([{op:'set', key:'home_layout_' + me(), value:src}], '📋 Indeling van ' + o + ' overgenomen');
 }
 
 // ================= Start =================
