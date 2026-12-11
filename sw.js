@@ -1,6 +1,6 @@
 // HuisQuest service worker: de app opent ook zonder internet.
 // Altijd eerst het netwerk (zodat je meteen de nieuwste versie hebt), en de bewaarde kopie alleen als er geen verbinding is.
-var CACHE = 'huisquest-v15';
+var CACHE = 'huisquest-v16';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {

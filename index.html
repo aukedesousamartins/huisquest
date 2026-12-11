@@ -835,7 +835,7 @@ function derive(S){
   var AW = awayList(set), away = function(p, w){ return awayW(AW, p, w); };
   var weekItems = function(w){
     var out = [];
-    var item = function(t, iw, type){ var r = rec(t.id, iw); return {t:t, w:iw, owner:ownerOf(t, iw), done:r.klaar || r.inhaal, skip:r.overgeslagen, akkoord:r.akkoord, pts:num(t.punten), type:type || (r.overgedragen ? 'over' : 'normaal'), deels:dsum(t.id, iw), deelsList:DL[t.id + '|' + iw] || []}; };
+    var item = function(t, iw, type){ var r = rec(t.id, iw); return {t:t, w:iw, owner:ownerOf(t, iw), done:r.klaar || r.inhaal, skip:r.overgeslagen, akkoord:r.akkoord || r.overgeslagen, pts:num(t.punten), type:type || (r.overgedragen ? 'over' : 'normaal'), deels:dsum(t.id, iw), deelsList:DL[t.id + '|' + iw] || []}; };
     wt.forEach(function(t){
       if (due(t, w)) { if (!away(ownerOf(t, w), w)) out.push(item(t, w)); }
       // Niet-wekelijkse taken die vorige week zijn blijven liggen, staan er deze week gewoon weer bij.
@@ -875,7 +875,7 @@ function derive(S){
     spelers.forEach(function(p){
       var mine = []; wt.forEach(function(t){ if (due(t, w2) && ownerOf(t, w2) === p) mine.push(t); });
       if (!mine.length || away(p, w2)) return;
-      var all = mine.every(function(t){ var r = rec(t.id, w2); return r.akkoord || r.inhaal || (r.klaar && r.klaar.wie === p); });
+      var all = mine.every(function(t){ var r = rec(t.id, w2); return r.akkoord || r.overgeslagen || r.inhaal || (r.klaar && r.klaar.wie === p); });
       if (!all) { streak[p] = 0; return; }
       streak[p]++;
       if (streak[p] % 4 === 0) push(p, Math.min(300, 100 * streak[p] / 4), null, 'streak', '🔥 ' + streak[p] + ' weken op rij al je weektaken af', wMonday(w2 + 1).getTime() - 1);
@@ -1237,7 +1237,7 @@ function weekTaskCard(i){
     (num(i.t.dag) ? '<span class="pill gold">' + DAGEN[num(i.t.dag) - 1] + '</span>' : '') +
     (i.type === 'vorig' ? '<span class="pill blue">nog van vorige week</span>' : '') + (i.type === 'over' ? '<span class="pill blue">overgedragen</span>' : '') +
     (num(i.t.elke_weken, 1) > 1 ? '<span class="pill">' + ELKE[num(i.t.elke_weken)] + '</span>' : '') + (done ? '<span class="pill green">✓ ' + esc(done.wie) + '</span>' : '') +
-    (skip ? '<span class="pill ' + (i.akkoord ? 'green' : '') + '">⏭️ overgeslagen' + (i.akkoord ? ' · akkoord' : ' · wacht op akkoord') + '</span>' : '') + (i.deels && !done ? '<span class="pill gold">◐ ' + i.deels + '%</span>' : '');
+    (skip ? '<span class="pill ' + (i.akkoord ? 'green' : '') + '">⏭️ overgeslagen' + '</span>' : '') + (i.deels && !done ? '<span class="pill gold">◐ ' + i.deels + '%</span>' : '');
   var btns = skip && !i.akkoord && i.owner !== me() ? '<button class="btn small" data-a="wtok"' + a + '>👍 Was logisch</button>' : '';
   return '<div class="task ' + (done || skip ? 'done' : '') + '"' + (done || skip ? '' : ' data-swipe="1"' + a) + '>' +
     '<button class="check" data-a="' + (done ? 'wtundo' : skip ? 'wtunskip' : 'wtdone') + '"' + a + ' aria-label="Afvinken">' + (done ? '✓' : skip ? '⏭' : '') + '</button>' +
@@ -1251,21 +1251,22 @@ function overzichtView(){
   var gc = V.score == null ? 'n' : V.score >= 80 ? 'g' : V.score >= 60 ? 'o' : 'r';
   var h = '<div class="chips">' + D.spelers.map(function(n){ return [n, n]; }).concat([['Samen','Gezamenlijk'],['','Gecombineerd'],['Zakelijk','💼 Zakelijk']]).map(function(c){ return '<button class="chip ' + ((ovWho || '') === c[0] ? 'on' : '') + '" data-ovw="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>';
   h += '<div class="mon"><button data-mon="-1" aria-label="Vorige maand">‹</button><b>' + mName(ovMonth) + '</b><button data-mon="1" aria-label="Volgende maand">›</button></div>';
-  if (ovWho !== 'Zakelijk') h += spaarSuggCard();
-  if (!ovWho || ovWho === 'Samen') h += samenCard(ovMonth);
-  h += vlCheckCard(ovMonth, ovWho);
-  if (!ovWho) h += '<div class="card"><div class="between"><div><div class="label">Maandscore</div><div class="small muted" style="margin-top:4px">' + scoreLine(V) + '</div></div><div class="grade score ' + gc + '">' + (V.score == null ? '–' : V.score + ' · ' + grade(V.score)) + '</div></div>' +
+  if (ovWho !== 'Zakelijk' && !ovPart) h += spaarSuggCard();
+  if ((!ovWho || ovWho === 'Samen') && !ovPart) h += samenCard(ovMonth);
+  if (ovIn('cat')) h += vlCheckCard(ovMonth, ovWho);
+  if (!ovWho && ovIn('cat')) h += '<div class="card"><div class="between"><div><div class="label">Maandscore</div><div class="small muted" style="margin-top:4px">' + scoreLine(V) + '</div></div><div class="grade score ' + gc + '">' + (V.score == null ? '–' : V.score + ' · ' + grade(V.score)) + '</div></div>' +
     '<details style="margin-top:8px"><summary class="tiny muted" style="cursor:pointer">Hoe werkt de score?</summary><div class="tiny muted" style="margin-top:6px;line-height:1.5">' +
     'De score is 60% uitgaven en 40% sparen. <b>Uitgaven: ' + (V.catAvg == null ? '–' : Math.round(V.catAvg) + '/100') + '</b>, gemiddeld over de categorieën met een budget: binnen budget = 100, erboven gaat er af. ' +
     (cats().some(function(c){ return num(c.budget) > 0; }) ? '' : 'Jullie hebben nog geen budgetten, dus nu tellen alleen de 🔴 onnodige categorieën mee: elke €2 kost een punt. ') +
     '<b>Sparen: ' + (V.plan ? Math.round(Math.max(0, Math.min(1, V.netto / V.plan)) * 100) + '%</b> (' + E(V.netto) + ' netto gespaard van ' + E(V.plan) + ' gepland)' : '–</b>') + '. ' +
     'A ≥ 90 · B ≥ 80 · C ≥ 70 · D ≥ 60 · E ≥ 50 · F onder 50.</div></details></div>';
-  if (!ovWho) h += '<div class="metrics">' +
+  if (!ovWho && ovIn('cat')) h += '<div class="metrics">' +
     metric('Gespaard', E(V.gestort) + (V.plan ? '<span class="tiny muted" style="font-weight:600"> / ' + E(V.plan) + '</span>' : ''), V.plan && V.gestort >= V.plan ? 'var(--green)' : '') + metric('Extra gespaard', V.extra ? '+' + E(V.extra) : E(0), V.extra ? 'var(--green)' : '') +
     metric('Opgenomen', V.opgenomen ? '−' + E(V.opgenomen) : E(0), V.opgenomen ? 'var(--red)' : '') + metric('Netto erbij', E(V.netto), V.netto >= 0 ? '' : 'var(--red)') + '</div>';
-  h += '<div class="actions"><button class="btn primary" data-a="expense">🧾 Uitgave</button><button class="btn" data-a="import">🏦 Bank-import</button></div>';
-  h += incomeCard();
-  h += '<div class="card"><div class="between"><div class="label">Uitgaven per categorie · ' + E(V.totalSpent) + '</div><button class="btn small" data-a="catadd">+ Categorie</button></div>' +
+  if (ovIn('ink')) h += '<div class="actions"><button class="btn primary" data-a="expense">🧾 Uitgave</button><button class="btn" data-a="import">🏦 Bank-import</button></div>';
+  if (ovIn('ink')) h += incomeCard();
+  if (ovPart === 'ink') { if (ovWho !== 'Zakelijk') h += spaarSuggCard(); if (!ovWho || ovWho === 'Samen') h += samenCard(ovMonth); }
+  if (ovIn('cat')) h += '<div class="card"><div class="between"><div class="label">Uitgaven per categorie · ' + E(V.totalSpent) + '</div><button class="btn small" data-a="catadd">+ Categorie</button></div>' +
     (V.rows.length ? V.rows.map(function(r){
       var b = ovWho === 'Zakelijk' ? 0 : num(r.c.budget), over = b > 0 ? r.spent > b : r.spent > 0 && r.c.kleur === 'rood', col = (KLEUR[r.c.kleur] || KLEUR.oranje)[0];
       var pc = b > 0 ? clamp(r.spent / b) : r.spent > 0 ? 1 : 0, sc = r.score == null ? 'n' : r.score >= 85 && !over ? 'g' : r.score >= 60 ? 'o' : 'r';
@@ -1276,11 +1277,12 @@ function overzichtView(){
     }).join('') : '<div class="empty">Nog geen uitgaven deze maand.</div>') +
     '<div class="legend">' + Object.keys(KLEUR).map(function(k){ return '<span><i class="cdot" style="background:' + KLEUR[k][0] + ';margin:0"></i>' + KLEUR[k][1] + '</span>'; }).join('') + '</div>' +
     '<div class="tiny muted" style="margin-top:8px">Tik op een categorie om de afschriften te zien en het budget aan te passen.</div><button class="btn full" style="margin-top:10px" data-a="rules">🏷️ Namen aan categorieën koppelen</button></div>';
-  if (!ovWho) h += '<div class="card"><div class="label">Opnames uit de spaarpot</div><div class="list">' + (V.opn.length ? V.opn.map(function(s){
+  if (!ovWho && ovIn('alle')) h += '<div class="card"><div class="label">Opnames uit de spaarpot</div><div class="list">' + (V.opn.length ? V.opn.map(function(s){
     var r = REDEN[s.reden] || ['Geen reden', ''];
     return '<div class="item"><div class="grow"><div class="small"><span class="pill ' + r[1] + '">' + r[0] + '</span> ' + esc(s.notitie || 'Opname') + '</div><div class="tiny muted">' + esc(s.wie) + ' · ' + ago(s.datum) + (s.reden === 'impuls' ? ' · −' + num(D.set.straf_impuls, 30) + ' punten' : '') + '</div></div><b class="small">' + E(-num(s.bedrag)) + '</b></div>';
   }).join('') : '<div class="empty">Niets opgenomen. Top! 💪</div>') + '</div></div>';
-  if (V.ui.length) {
+  if (ovPart === 'alle' && !V.ui.length) h += '<div class="card"><div class="small muted">Nog geen uitgaven in deze maand.</div></div>';
+  if (V.ui.length && ovIn('alle')) {
     var list = V.ui.slice().sort(function(a, b){ return String(b.datum).localeCompare(String(a.datum)); });
     h += '<div class="section">Alle uitgaven (' + list.length + ')</div><div class="card list">' + list.slice(0, showAll ? 2000 : 25).map(txLine).join('') + (list.length > 25 && !showAll ? '<button class="btn full" data-a="alltx" style="margin-top:8px">Toon alle ' + list.length + '</button>' : '') + '</div>';
   }
@@ -2016,7 +2018,7 @@ function finTiles(){
   var ml = mShort(m) + ' ' + m.slice(0, 4), left = inc - V.totalSpent;
   var tile = function(lbl, v, sub, fs, col){ return '<div class="tile" data-fs="' + fs + '"><div class="label">' + lbl + '</div><div><div class="v"' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</div><div class="tiny muted">' + sub + '</div></div></div>'; };
   return (m !== D.curM ? '<div class="tiny muted" style="margin:-2px 0 10px">📅 Je ziet ' + mName(m) + ', de laatst ingestuurde maand. ' + mName(D.curM).charAt(0).toUpperCase() + mName(D.curM).slice(1) + ' verschijnt na de import aan het eind van de maand.</div>' : '') + '<div class="sq4">' +
-    tile('💰 Inkomsten', E(inc), ml, 'maand', 'var(--green)') +
+    tile('💰 Inkomsten', E(inc), ml, 'inkomsten', 'var(--green)') +
     tile('📅 Vaste lasten', E(vl), 'per maand', 'vast') +
     tile('🧾 Uitgaven', E(V.totalSpent), inc ? (left >= 0 ? 'over: ' + Ek(left) : '<span style="color:var(--red)">tekort: ' + Ek(-left) + '</span>') : ml, 'maand') +
     tile('🐷 Spaarstand', E(D.total), D.planNow != null ? '<span style="color:' + (D.total >= D.planNow ? 'var(--green)' : 'var(--red)') + '">' + (D.total >= D.planNow ? '+' : '−') + Ek(Math.abs(D.total - D.planNow)) + '</span> vs plan' : 'samen gespaard', 'sparen', 'var(--gold)') +
@@ -2078,7 +2080,7 @@ function bsOpen(){ return (state.boodschappen || []).filter(function(b){ return 
 function bsParse(txt){ var m = /^\s*(\d+\s*(?:x|×|st|stuks|kg|g|gram|l|liter|pak|pakken|zak|zakken|bakje|bakjes|fles|flessen)?)\s+(.+)$/i.exec(txt); return m ? {naam:m[2].trim(), hoeveel:m[1].replace(/\s+/g, ' ')} : {naam:txt.trim(), hoeveel:''}; }
 // ---------- Voorraad en online bestellen ----------
 // Producten en bestellingen staan in de instellingen (voorraad, bestellingen). Wat op de lijst moet, wordt een gewone boodschap.
-var VR_OFF = {Supermarkt:1, Markt:1, Foodnerd:1};
+var VR_OFF = {Supermarkt:1, Bakker:1, Markt:1, Foodnerd:1, Toko:1};
 function jset(key, def){ try { var v = JSON.parse((D.set || {})[key] || ''); return v == null ? def : v; } catch(e){ return def; } }
 function voorraad(){ var v = jset('voorraad', []); return Array.isArray(v) ? v : []; }
 function bestellingen(){ var v = jset('bestellingen', []); return Array.isArray(v) ? v : []; }
@@ -2415,18 +2417,18 @@ function boodschappenView(){
   var freq = {}; all.forEach(function(b){ if (b.gekocht_op) { var k = String(b.naam).toLowerCase(); freq[k] = freq[k] || {n:0, naam:b.naam}; freq[k].n++; } });
   var often = Object.keys(freq).filter(function(k){ return !openNames[k]; }).sort(function(a, b){ return freq[b].n - freq[a].n; }).slice(0, 12);
   var tn = menuTonight(), h = sw0 + (tn && tn.g ? '<div class="note" data-a="lijstsub" data-id="menu" style="cursor:pointer;margin-top:0">🍽️ Vanavond: <b>' + esc(tn.g) + '</b>' + (tn.wie ? ' · kok: ' + esc(tn.wie) : '') + '</div>' : '') + '<div class="card" style="position:sticky;top:var(--safe-t);z-index:12"><div class="flex"><input id="bs-in" placeholder="Wat moet er mee? bijv. 2 melk" autocomplete="off" enterkeyhint="done"><button class="btn primary" data-a="bsadd" style="padding:12px 16px">＋</button></div>' +
-    '<div class="chips" style="margin:10px 0 0">' + ['Supermarkt','Markt','Foodnerd','Anders'].map(function(w){ return '<button class="chip ' + (bsWaar === w ? 'on' : '') + '" style="background:' + (bsWaar === w ? '' : 'var(--card2)') + '" data-a="bswaar" data-id="' + w + '">' + (w === 'Supermarkt' ? '🛒 ' : w === 'Markt' ? '🥕 ' : w === 'Foodnerd' ? '🍜 ' : '📍 ') + w + '</button>'; }).join('') + '</div>' +
-    (bsWaar === 'Anders' ? '<input id="bs-anders" placeholder="Waar? bijv. bakker, Etos" value="' + esc(bsAnders) + '" style="margin-top:8px">' : '') +
+    '<div class="chips" style="margin:10px 0 0">' + SHOPS.map(function(x){ return x[0]; }).map(function(w){ return '<button class="chip ' + (bsWaar === w ? 'on' : '') + '" style="background:' + (bsWaar === w ? '' : 'var(--card2)') + '" data-a="bswaar" data-id="' + w + '">' + (shopEm(w)) + w + '</button>'; }).join('') + '</div>' +
+    (bsWaar === 'Anders' ? '<input id="bs-anders" placeholder="Waar? bijv. Etos, drogist" value="' + esc(bsAnders) + '" style="margin-top:8px">' : '') +
     (often.length ? '<div class="chips" style="margin:10px 0 0">' + often.map(function(k){ return '<button class="chip" data-a="bsquick" data-n="' + esc(freq[k].naam) + '">+ ' + esc(freq[k].naam) + '</button>'; }).join('') + '</div>' : '') + '</div>';
   h += '<div class="between" style="margin:14px 0 8px"><div class="section" style="margin:0">Op de lijst <span class="muted">· ' + open.length + '</span></div>' + (open.length ? '<span class="tiny muted">tik op het rondje als het in je mandje zit</span>' : '') + '</div>';
   if (!open.length) h += '<div class="card" style="text-align:center"><div style="font-size:34px">🛒</div><div class="small muted">De lijst is leeg. Typ hierboven wat er mee moet.</div></div>';
   else {
     var shops = []; open.forEach(function(b){ var w = b.winkel || 'Supermarkt'; if (shops.indexOf(w) < 0) shops.push(w); });
-    shops.sort(function(a, b){ return (a === 'Supermarkt' ? 0 : 1) - (b === 'Supermarkt' ? 0 : 1) || a.localeCompare(b); });
+    shops.sort(function(a, b){ return shopRank(a) - shopRank(b) || a.localeCompare(b); });
     h += shops.map(function(w){
       var here = open.filter(function(b){ return (b.winkel || 'Supermarkt') === w; });
       var onl = onlineShop(w), lk = onl ? shopLink(w) : '';
-      return '<div class="section">' + (onl ? '📦 ' : w === 'Supermarkt' ? '🛒 ' : w === 'Markt' ? '🥕 ' : w === 'Foodnerd' ? '🍜 ' : '📍 ') + esc(w) + ' <span class="muted">· ' + here.length + (onl && here.length > 1 ? ' · samen bestellen' : '') + '</span></div>' +
+      return '<div class="section">' + (onl ? '📦 ' : shopEm(w)) + esc(w) + ' <span class="muted">· ' + here.length + (onl && here.length > 1 ? ' · samen bestellen' : '') + '</span></div>' +
         (onl ? '<div class="flex" style="margin:-2px 0 8px">' + (lk ? '<a class="btn small primary" data-a="ext" href="' + esc(lk) + '" target="_blank" rel="noopener">Bestellen ↗</a>' : '') + '<button class="btn small" data-a="besteld" data-id="' + esc(w) + '">✓ Besteld</button></div>' : '') +
         '<div class="card list bsl" style="padding-top:4px">' + BSCAT.filter(function(c){ return here.some(function(b){ return (b.categorie || 'Overig') === c[0]; }); }).map(function(c){
         return '<div class="mhead">' + c[1] + ' ' + c[0] + '</div>' + here.filter(function(b){ return (b.categorie || 'Overig') === c[0]; }).map(function(b){
@@ -3451,7 +3453,6 @@ function takenView(){
     var wk = all.filter(function(x){ return x.k === 'week'; }).map(function(x){ return x.i; });
     wk.sort(function(a, b){ return (a.done || a.skip ? 1 : 0) - (b.done || b.skip ? 1 : 0) || (num(a.t.dag) || 8) - (num(b.t.dag) || 8); });
     h += sec('🧹 Weektaken', wk.filter(function(i){ return !i.done && !i.skip && !i.akkoord; }).length) + (wk.length ? '<div class="tasklist">' + wk.map(weekTaskCard).join('') + '</div>' : '<div class="small muted">Geen weektaken.</div>');
-    h += missedCard(sel);
   }
   if (ohReady() && show('afval')) {
     var af = all.filter(function(x){ return x.k === 'afval'; });
@@ -3749,8 +3750,8 @@ function gunstRow(t){
 function skipRow(id, w, type){ return (state.afgevinkt || []).filter(function(a){ return a.taak_id === id && num(a.week) === Number(w) && a.type === type; })[0]; }
 function wtSkip(id, w){
   var t = D.wt.filter(function(x){ return x.id === id; })[0]; if (!t || skipRow(id, w, 'overgeslagen')) return;
-  notify(D.other(me()), '⏭️ ' + me() + ' sloeg een taak over', t.titel + ' · geef in de app akkoord als het logisch was');
-  act([{op:'add', tab:'afgevinkt', row:{id:uid('a'), taak_id:id, week:Number(w), wie:me(), type:'overgeslagen', datum:nowIso()}}, logOp('over', me() + ' sloeg over: ' + t.titel)], '⏭️ Overgeslagen. ' + D.other(me()) + ' kan akkoord geven');
+  notify(D.other(me()), '⏭️ ' + me() + ' sloeg een taak over', t.titel);
+  act([{op:'add', tab:'afgevinkt', row:{id:uid('a'), taak_id:id, week:Number(w), wie:me(), type:'overgeslagen', datum:nowIso()}}, logOp('over', me() + ' sloeg over: ' + t.titel)], '⏭️ Overgeslagen');
 }
 function wtOk(id, w){
   var t = D.wt.filter(function(x){ return x.id === id; })[0]; if (!t || skipRow(id, w, 'akkoord')) return;
@@ -3998,7 +3999,7 @@ document.addEventListener('click', function(e){
   if (el.dataset.ohp) { ohPlanSub = el.dataset.ohp; render(); return; }
   if (el.dataset.fw) { finWho = finWho === el.dataset.fw ? 'alles' : el.dataset.fw; render(); return; }
   if (el.dataset.fs) { closeSheet(); tab = 'financien'; finSub = el.dataset.fs; render(); scrollTo(0, 0); return; }
-  if (el.dataset.tab) { closeSheet(); tab = el.dataset.tab; render(); scrollTo(0, 0); return; }
+  if (el.dataset.tab) { closeSheet(); tab = el.dataset.tab; if (el.closest('.nav')) navReset(); render(); scrollTo(0, 0); return; }
   if (el.dataset.bf) { bountyFilter = el.dataset.bf; render(); return; }
   if (el.dataset.tw) { taskWho = el.dataset.tw; render(); return; }
   if (el.dataset.ovw !== undefined) { ovWho = el.dataset.ovw; render(); return; }
@@ -4644,7 +4645,12 @@ function homeView(){
 
 // ================= Versie 7: rustiger, menu, schulden, gedeelde home =================
 function isCashPot(p){ return !!p && (p.id === 'cash' || /^(cash|contant)/i.test(String(p.naam || ''))); }
-var winSub = 'winkel', persSub = 'maand', finPerson = null, spaarSub = 'potjes';
+var winSub = 'winkel', persSub = 'ink', finPerson = null, spaarSub = 'potjes', ovPart = '';
+function ovIn(p){ return !ovPart || ovPart === p; }
+function navReset(){ finSub = 'over'; finPerson = null; persSub = 'ink'; spaarSub = 'potjes'; takSeg = 'alles'; taskWho = 'ik'; lijstSub = 'lijst'; winSub = 'winkel'; ohSub = 'over'; ovPart = ''; }
+var SHOPS = [['Supermarkt','🛒'],['Bakker','🥖'],['Markt','🥕'],['Foodnerd','🍜'],['Toko','🥢'],['Anders','📍']];
+function shopEm(w){ var x = SHOPS.filter(function(k){ return k[0] === w; })[0]; return (x ? x[1] : '📍') + ' '; }
+function shopRank(w){ for (var i = 0; i < SHOPS.length; i++) if (SHOPS[i][0] === w) return i; return SHOPS.length - 1; }
 function subSeg(list, cur, a){ return '<div class="seg segs" style="margin-bottom:12px">' + list.map(function(x){ return '<button class="' + (cur === x[0] ? 'on' : '') + '" data-a="' + a + '" data-id="' + x[0] + '"><b>' + x[1] + '</b>' + x[2] + '</button>'; }).join('') + '</div>'; }
 function chipRow(list, cur, a){ return '<div class="chips">' + list.map(function(x){ return '<button class="chip ' + (cur === x[0] ? 'on' : '') + '" data-a="' + a + '" data-id="' + esc(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>'; }
 function pName(p){ return p === 'Samen' ? 'Gezamenlijk' : p === '' ? 'Alles samen' : p; }
@@ -4665,7 +4671,7 @@ function winkelView(){
 
 // ---------- Financiën: overzicht, per persoon, sparen, schulden, zakelijk ----------
 function finView(){
-  if (finSub === 'maand' || finSub === 'vast') { persSub = finSub; finPerson = ''; finSub = 'pers'; }
+  if (finSub === 'maand' || finSub === 'vast' || finSub === 'inkomsten') { persSub = finSub === 'maand' ? 'cat' : finSub === 'inkomsten' ? 'ink' : 'vast'; finPerson = ''; finSub = 'pers'; }
   if (['over','pers','sparen','schuld','zak'].indexOf(finSub) < 0) finSub = 'over';
   var h = subSeg([['over','📊','Overzicht'],['pers','👤','Per persoon'],['sparen','🐷','Sparen'],['zak','💼','Zakelijk']], finSub, 'finsub');
   if (finSub === 'sparen') return h + chipRow([['potjes','🐷 Potjes'],['plan','📈 Plan'],['mijl','🏁 Mijlpalen'],['start','📍 Start']], spaarSub, 'spsub') + huisView();
@@ -4694,7 +4700,9 @@ function persView(){
   if (finPerson == null) finPerson = me();
   var P = D.spelers.map(function(n){ return [n, n]; }).concat([['Samen','Gezamenlijk'],['','Alles samen']]);
   var h = chipRow(P, finPerson, 'fper');
-  h += chipRow([['maand','📊 Maand'],['vast','🏦 Rekeningen'],['schuld','💳 Schulden']], persSub, 'persub');
+  if (['ink','cat','alle','vast','schuld'].indexOf(persSub) < 0) persSub = 'ink';
+  h += subSeg([['ink','💰','Inkomsten'],['cat','📊','Per categorie'],['alle','🧾','Alle uitgaven']], persSub, 'persub');
+  h += '<div class="flex" style="gap:8px;margin:-6px 0 18px;flex-wrap:wrap"><button class="chip ' + (persSub === 'vast' ? 'on' : '') + '" style="padding:7px 12px;font-size:13px" data-a="persub" data-id="vast">🏦 Rekeningen en vaste lasten</button><button class="chip ' + (persSub === 'schuld' ? 'on' : '') + '" style="padding:7px 12px;font-size:13px" data-a="persub" data-id="schuld">💳 Schulden</button></div>';
   if (persSub === 'schuld') return h + schuldView(finPerson || null, true);
   if (persSub === 'vast') {
     finWho = finPerson || 'alles';
@@ -4702,8 +4710,9 @@ function persView(){
     if (c >= 0) f = f.slice(f.indexOf('</div>', c) + 6);
     return h + f;
   }
-  ovWho = finPerson;
-  return h + overzichtView().replace(/^<div class="chips">[\s\S]*?<\/div>/, '');
+  ovWho = finPerson; ovPart = persSub;
+  var o = overzichtView(); ovPart = '';
+  return h + o.replace(/^<div class="chips">[\s\S]*?<\/div>/, '');
 }
 
 // ---------- Schulden en leningen ----------
