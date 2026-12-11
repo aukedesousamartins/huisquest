@@ -1197,7 +1197,7 @@ function chartSvg(C){
 
 function weekTaskCard(i){
   var done = i.done, skip = !done && (i.skip || i.akkoord), a = ' data-id="' + esc(i.t.id) + '" data-w="' + i.w + '" data-type="' + i.type + '"';
-  var meta = '<span class="pill xp">+' + i.pts + '</span><span class="pill" style="color:' + pColor(i.owner) + '">' + esc(i.owner) + '</span>' +
+  var meta = '<span class="pill" style="color:' + pColor(i.owner) + '">' + esc(i.owner) + '</span>' +
     (num(i.t.dag) ? '<span class="pill gold">' + DAGEN[num(i.t.dag) - 1] + '</span>' : '') +
     (i.type === 'vorig' ? '<span class="pill blue">nog van vorige week</span>' : '') + (i.type === 'over' ? '<span class="pill blue">overgedragen</span>' : '') +
     (num(i.t.elke_weken, 1) > 1 ? '<span class="pill">' + ELKE[num(i.t.elke_weken)] + '</span>' : '') + (done ? '<span class="pill green">✓ ' + esc(done.wie) + '</span>' : '') +
@@ -3408,9 +3408,6 @@ function takenView(){
   var wp = D.weekPts[D.curW] || {};
   items.forEach(function(i){ planned[i.owner] = (planned[i.owner] || 0) + i.pts; });
   var tot = sum(D.spelers, function(n){ return planned[n]; }) || 1;
-  if (takSeg === 'alles' || takSeg === 'week') h += '<div class="card"><div class="between"><div class="label">' + wLabel(D.curW) + '</div><span class="small muted">' + leftTxt() + ' · nog ' + open.length + ' open</span></div>' +
-    '<div class="bar green thin" style="margin:10px 0 6px"><i style="width:' + Math.round((all.length ? (all.length - open.length) / all.length : 1) * 100) + '%"></i></div>' +
-    '<div class="tiny muted" style="margin-top:8px">Tik op een taak voor een notitie of om hem gedeeltelijk af te vinken. Swipe naar rechts = klaar. Weg? <a href="#" data-a="afwezig">✈️ Zet afwezig</a></div></div>';
   var sec = function(title, n){ return '<div class="section">' + title + (n != null ? ' <span class="muted">· ' + n + '</span>' : '') + '</div>'; };
   if (takSeg === 'alles' && G.length) h += sec('🙏 Gunsten en extra taken') + '<div class="tasklist">' + G.slice().sort(function(a, b){ return (a.status === 'klaar') - (b.status === 'klaar') || prioRank(a) - prioRank(b) || String(a.dag || 'z').localeCompare(String(b.dag || 'z')); }).map(gunstRow).join('') + '</div>';
   var show = function(k){ return takSeg === 'alles' || takSeg === k; };
