@@ -285,6 +285,12 @@ a{color:var(--blue)}
 .mi{border-radius:20px;padding:14px;min-height:66px;border:0}
 .sq4 .tile{aspect-ratio:auto;min-height:118px}
 .task.late{box-shadow:none}
+.mgroup{background:var(--card);border-radius:22px;margin-bottom:14px;overflow:hidden}
+.mhead2{display:flex;justify-content:space-between;align-items:center;width:100%;padding:18px;font-weight:750;font-size:16px;color:var(--text);text-align:left}
+.mhead2 .chev{display:inline-block;font-style:normal;font-size:18px;margin-left:6px;transition:transform .2s}
+.mgroup.open .chev{transform:rotate(90deg)}
+.mgroup .mgrid{padding:0 14px 14px}
+.mgroup .mi{background:var(--card2)}
 .top{margin-bottom:18px}
 @media (min-width:760px){.dash{gap:18px}}
 </style>
@@ -3968,7 +3974,7 @@ document.addEventListener('click', function(e){
   if (el.dataset.mon) { ovMonth = mFromIdx(mIdx(ovMonth) + Number(el.dataset.mon)); render(); return; }
   if (el.dataset.who) { cfg.who = el.dataset.who; saveCfg(cfg); render(); refresh(); return; }
   var a = el.dataset.a, id = el.dataset.id;
-  var V4 = {search:searchSheet, winsub:function(){ winSub = id; render(); scrollTo(0, 0); }, finsub:function(){ closeSheet(); tab = 'financien'; finSub = id; render(); scrollTo(0, 0); }, fper:function(){ finPerson = id; tab = 'financien'; finSub = 'pers'; render(); scrollTo(0, 0); }, persub:function(){ persSub = id; render(); }, spsub:function(){ spaarSub = id; render(); }, go:function(){ goTo(id); }, schnew:function(){ schuldSheet('', id); }, schedit:function(){ schuldSheet(id); }, refreshnow:refreshNow, liggen:liggenSheet, homeedit:homeEditSheet, dank:function(){ dankSheet(el.dataset.r || ''); }, tijdset:tijdSetupSheet, chnew:function(){ chSheet(''); }, chopen:function(){ chSheet(id); }, chplus:function(){ chPlus(id); }, chmin:function(){ chPlus(id, true); }, bdadd:function(){ bdAdd(el.dataset.c); }, bdopen:function(){ bdSheet(id); }, bddone:function(){ bdDone(id); }, vjlist:vjListSheet, bdquick:bdQuickSheet, vjnew:function(){ vjEditSheet(''); }, vjedit:function(){ vjEditSheet(id); }, mt:mtSheet, btwdone:btwDone, samenshopadd:samenShopSheet, samendel:function(){ var L = samenWinkel(), x = L.filter(function(y){ return y.id === id; })[0]; if (x && confirm('"' + x.naam + '" uit de samen-winkel halen?')) act([jop('samenwinkel', L.filter(function(y){ return y.id !== id; }))], 'Verwijderd'); }, buysamen:function(){ samenBuy(id); }, gunstnew:function(){ gunstSheet(''); }, gunstopen:function(){ gunstSheet(id); },
+  var V4 = {search:searchSheet, mtoggle:function(){ local.menuOpen = local.menuOpen || {}; local.menuOpen[id] = !local.menuOpen[id]; saveJ(LOCAL_KEY, local); render(); }, winsub:function(){ winSub = id; render(); scrollTo(0, 0); }, finsub:function(){ closeSheet(); tab = 'financien'; finSub = id; render(); scrollTo(0, 0); }, fper:function(){ finPerson = id; tab = 'financien'; finSub = 'pers'; render(); scrollTo(0, 0); }, persub:function(){ persSub = id; render(); }, spsub:function(){ spaarSub = id; render(); }, go:function(){ goTo(id); }, schnew:function(){ schuldSheet('', id); }, schedit:function(){ schuldSheet(id); }, refreshnow:refreshNow, liggen:liggenSheet, homeedit:homeEditSheet, dank:function(){ dankSheet(el.dataset.r || ''); }, tijdset:tijdSetupSheet, chnew:function(){ chSheet(''); }, chopen:function(){ chSheet(id); }, chplus:function(){ chPlus(id); }, chmin:function(){ chPlus(id, true); }, bdadd:function(){ bdAdd(el.dataset.c); }, bdopen:function(){ bdSheet(id); }, bddone:function(){ bdDone(id); }, vjlist:vjListSheet, bdquick:bdQuickSheet, vjnew:function(){ vjEditSheet(''); }, vjedit:function(){ vjEditSheet(id); }, mt:mtSheet, btwdone:btwDone, samenshopadd:samenShopSheet, samendel:function(){ var L = samenWinkel(), x = L.filter(function(y){ return y.id === id; })[0]; if (x && confirm('"' + x.naam + '" uit de samen-winkel halen?')) act([jop('samenwinkel', L.filter(function(y){ return y.id !== id; }))], 'Verwijderd'); }, buysamen:function(){ samenBuy(id); }, gunstnew:function(){ gunstSheet(''); }, gunstopen:function(){ gunstSheet(id); },
     gunstterug:function(){ closeSheet(); act([{op:'update', tab:'taken', id:id, fields:{status:'geclaimd', klaar_door:'', klaar_op:''}}], 'Teruggezet'); },
     wtok:function(){ wtOk(id, el.dataset.w); }, wtunskip:function(){ wtUnskip(id, el.dataset.w); },
     tx:function(){ txSheet(id); }, catd:function(){ catDetail(id); }, catbudget:function(){ catSheet(id); }, rules:rulesSheet, alltx:function(){ showAll = true; render(); },
@@ -4723,7 +4729,9 @@ function goTo(path){
 function menuView(){
   var it = function(em, t, sub, attr){ return '<button class="mi" ' + attr + '><span class="em">' + em + '</span><span class="tx"><b>' + t + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</span></button>'; };
   var go = function(p){ return 'data-a="go" data-id="' + p + '"'; }, A = function(a){ return 'data-a="' + a + '"'; };
-  var grp = function(title, items){ return '<div class="section">' + title + '</div><div class="mgrid">' + items.join('') + '</div>'; };
+  var MO = local.menuOpen || {};
+  var grp = function(title, items){ var key = title.replace(/[^a-zA-Z]/g, ''), open = !!MO[key];
+    return '<div class="mgroup' + (open ? ' open' : '') + '"><button class="mhead2" data-a="mtoggle" data-id="' + key + '"><span>' + title + '</span><span class="tiny muted">' + items.length + ' <i class="chev">›</i></span></button>' + (open ? '<div class="mgrid">' + items.join('') + '</div>' : '') + '</div>'; };
   var ot = D.other(me()), st = schuldTot(null);
   return grp('💶 Geld', [
       it('📊', 'Overzicht', 'deze maand', go('fin:over')),
