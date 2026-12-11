@@ -293,6 +293,38 @@ a{color:var(--blue)}
 .mgroup .mi{background:var(--card2)}
 .top{margin-bottom:18px}
 @media (min-width:760px){.dash{gap:18px}}
+/* Versie 8: pastel, licht en donker */
+:root,[data-theme=dark]{--bg:#111216;--card:#1b1c22;--card2:#25262e;--line:#2f303a;--text:#f4f2f7;--muted:#a29fb0;--accent:#ffb48f;--accent2:#f5a3c7;--green:#95dfbd;--blue:#a3c9ff;--gold:#f6d88e;--red:#f3a5a5;--purple:#c6b5f7;--p0:#c6b5f7;--p1:#95dfbd;--on-accent:#2a1720;--on-green:#10291e;--navbg:rgba(17,18,22,.88)}
+[data-theme=light]{--bg:#f4f3f8;--card:#ffffff;--card2:#efeef4;--line:#e4e2eb;--text:#1d1c24;--muted:#77748a;--accent:#ee9a6e;--accent2:#e483aa;--green:#3fae84;--blue:#4f8de0;--gold:#c2900f;--red:#d76b6b;--purple:#8a72df;--p0:#8a72df;--p1:#3fae84;--on-accent:#ffffff;--on-green:#ffffff;--navbg:rgba(255,255,255,.86)}
+html,body{transition:background .25s}
+.nav{background:var(--navbg)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);box-shadow:none}
+.btn.green{background:var(--green);color:var(--on-green)}
+.months button.on{color:var(--on-accent)}
+.nav .badge,.segs .cnt{color:var(--on-accent)}
+.bar.green>i{background:var(--green)}
+.bar.blue>i{background:var(--blue)}
+.bar.red>i{background:var(--red)}
+.hp>i{background:linear-gradient(90deg,var(--accent2),var(--accent))}
+svg [stroke="#2a2f3a"],svg [stroke="#3a3f4a"]{stroke:var(--line)}
+svg [fill="#9aa3b2"]{fill:var(--muted)}
+svg [fill="#f2f4f8"]{fill:var(--text)}
+svg [fill="#3ddc97"]{fill:var(--green)}
+svg [stroke="#3ddc97"]{stroke:var(--green)}
+[data-theme=light] .tile.boss,[data-theme=light] .boss{background:linear-gradient(135deg,#fde6ee,#ece7fb)}
+[data-theme=light] .boss .em{background:rgba(255,255,255,.6)}
+[data-theme=light] .hp{background:rgba(0,0,0,.07)}
+[data-theme=light] .house .emoji{background:linear-gradient(135deg,#ece7fb,#fde6ee)}
+[data-theme=light] .loot.ready .em{background:linear-gradient(135deg,#fff2d2,#fde6ee)}
+[data-theme=light] .result{background:linear-gradient(135deg,#e1f5ec,#fff4da)}
+[data-theme=light] .afv,[data-theme=light] .goal{background:linear-gradient(135deg,#e1f5ec,#e5eefc)}
+[data-theme=light] .scratch.hidden{background:repeating-linear-gradient(45deg,#e7e5ee,#e7e5ee 8px,#dfdde8 8px,#dfdde8 16px)}
+[data-theme=light] [style*="#1d2433"]{background:linear-gradient(135deg,#e5eefc,#ece7fb)!important}
+[data-theme=light] .sheet-bg{background:rgba(30,28,40,.28)}
+[data-theme=light] .card,[data-theme=light] .tile,[data-theme=light] .task,[data-theme=light] .mgroup,[data-theme=light] .metric{box-shadow:0 1px 2px rgba(30,28,40,.05)}
+[data-theme=light] .mgroup .mi{background:var(--card2)}
+[data-theme=light] .nav button b{filter:grayscale(1) brightness(.6)}
+[data-theme=light] .nav button.on b{filter:none}
 </style>
 </head>
 <body>
@@ -3971,7 +4003,7 @@ document.addEventListener('click', function(e){
   if (el.dataset.mon) { ovMonth = mFromIdx(mIdx(ovMonth) + Number(el.dataset.mon)); render(); return; }
   if (el.dataset.who) { cfg.who = el.dataset.who; saveCfg(cfg); render(); refresh(); return; }
   var a = el.dataset.a, id = el.dataset.id;
-  var V4 = {search:searchSheet, mtoggle:function(){ local.menuOpen = local.menuOpen || {}; local.menuOpen[id] = !local.menuOpen[id]; saveJ(LOCAL_KEY, local); render(); }, winsub:function(){ winSub = id; render(); scrollTo(0, 0); }, finsub:function(){ closeSheet(); tab = 'financien'; finSub = id; render(); scrollTo(0, 0); }, fper:function(){ finPerson = id; tab = 'financien'; finSub = 'pers'; render(); scrollTo(0, 0); }, persub:function(){ persSub = id; render(); }, spsub:function(){ spaarSub = id; render(); }, go:function(){ goTo(id); }, schnew:function(){ schuldSheet('', id); }, schedit:function(){ schuldSheet(id); }, refreshnow:refreshNow, liggen:liggenSheet, homeedit:homeEditSheet, dank:function(){ dankSheet(el.dataset.r || ''); }, tijdset:tijdSetupSheet, chnew:function(){ chSheet(''); }, chopen:function(){ chSheet(id); }, chplus:function(){ chPlus(id); }, chmin:function(){ chPlus(id, true); }, bdadd:function(){ bdAdd(el.dataset.c); }, bdopen:function(){ bdSheet(id); }, bddone:function(){ bdDone(id); }, vjlist:vjListSheet, bdquick:bdQuickSheet, vjnew:function(){ vjEditSheet(''); }, vjedit:function(){ vjEditSheet(id); }, mt:mtSheet, btwdone:btwDone, samenshopadd:samenShopSheet, samendel:function(){ var L = samenWinkel(), x = L.filter(function(y){ return y.id === id; })[0]; if (x && confirm('"' + x.naam + '" uit de samen-winkel halen?')) act([jop('samenwinkel', L.filter(function(y){ return y.id !== id; }))], 'Verwijderd'); }, buysamen:function(){ samenBuy(id); }, gunstnew:function(){ gunstSheet(''); }, gunstopen:function(){ gunstSheet(id); },
+  var V4 = {search:searchSheet, thema:themeSheet, mtoggle:function(){ local.menuOpen = local.menuOpen || {}; local.menuOpen[id] = !local.menuOpen[id]; saveJ(LOCAL_KEY, local); render(); }, winsub:function(){ winSub = id; render(); scrollTo(0, 0); }, finsub:function(){ closeSheet(); tab = 'financien'; finSub = id; render(); scrollTo(0, 0); }, fper:function(){ finPerson = id; tab = 'financien'; finSub = 'pers'; render(); scrollTo(0, 0); }, persub:function(){ persSub = id; render(); }, spsub:function(){ spaarSub = id; render(); }, go:function(){ goTo(id); }, schnew:function(){ schuldSheet('', id); }, schedit:function(){ schuldSheet(id); }, refreshnow:refreshNow, liggen:liggenSheet, homeedit:homeEditSheet, dank:function(){ dankSheet(el.dataset.r || ''); }, tijdset:tijdSetupSheet, chnew:function(){ chSheet(''); }, chopen:function(){ chSheet(id); }, chplus:function(){ chPlus(id); }, chmin:function(){ chPlus(id, true); }, bdadd:function(){ bdAdd(el.dataset.c); }, bdopen:function(){ bdSheet(id); }, bddone:function(){ bdDone(id); }, vjlist:vjListSheet, bdquick:bdQuickSheet, vjnew:function(){ vjEditSheet(''); }, vjedit:function(){ vjEditSheet(id); }, mt:mtSheet, btwdone:btwDone, samenshopadd:samenShopSheet, samendel:function(){ var L = samenWinkel(), x = L.filter(function(y){ return y.id === id; })[0]; if (x && confirm('"' + x.naam + '" uit de samen-winkel halen?')) act([jop('samenwinkel', L.filter(function(y){ return y.id !== id; }))], 'Verwijderd'); }, buysamen:function(){ samenBuy(id); }, gunstnew:function(){ gunstSheet(''); }, gunstopen:function(){ gunstSheet(id); },
     gunstterug:function(){ closeSheet(); act([{op:'update', tab:'taken', id:id, fields:{status:'geclaimd', klaar_door:'', klaar_op:''}}], 'Teruggezet'); },
     wtok:function(){ wtOk(id, el.dataset.w); }, wtunskip:function(){ wtUnskip(id, el.dataset.w); },
     tx:function(){ txSheet(id); }, catd:function(){ catDetail(id); }, catbudget:function(){ catSheet(id); }, rules:rulesSheet, alltx:function(){ showAll = true; render(); },
@@ -4767,6 +4799,7 @@ function menuView(){
       it('📜', 'Activiteit', 'wat er gebeurde', go('winkel:log'))]) +
     grp('⚙️ App', [
       it('✏️', 'Home aanpassen', 'voor jullie allebei', A('homeedit')),
+      it('🌗', 'Weergave', {auto:'automatisch', licht:'licht', donker:'donker'}[themeMode()], A('thema')),
       it('✈️', 'Afwezig', 'vakantie of weg', A('afwezig')),
       it('🔍', 'Zoeken', '', A('search')),
       it('⚙️', 'Instellingen', '', A('settings'))]);
@@ -4783,6 +4816,20 @@ function homeMigrate(){
   if (!D || cfg.demo || homeShared() || me() !== D.spelers[0]) return;
   var l = local.home; if (!l || !((l.order && l.order.length) || Object.keys(l.size || {}).length)) return;
   act([{op:'set', key:'home_layout', value:JSON.stringify({order:l.order || [], size:l.size || {}})}], null, 0, true);
+}
+
+// ---------- Weergave: licht, donker of automatisch ----------
+function themeMode(){ return (local && local.theme) || 'auto'; }
+function applyTheme(){
+  var m = themeMode(), dark = m === 'donker' || (m === 'auto' && !(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches));
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', dark ? '#111216' : '#f4f3f8');
+}
+applyTheme();
+try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme); } catch(e){}
+function themeSheet(){
+  var bg = sheet('<h2>🌗 Weergave</h2><div class="small muted" style="margin-bottom:12px">Automatisch volgt je iPhone: licht overdag, donker als je telefoon op donker staat. Dit geldt alleen voor deze telefoon.</div>' + seg('th-m', [['auto','Automatisch'],['licht','☀️ Licht'],['donker','🌙 Donker']], themeMode()));
+  segPick(bg, '#th-m', function(v){ local.theme = v; saveJ(LOCAL_KEY, local); applyTheme(); });
 }
 
 // ================= Start =================
