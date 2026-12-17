@@ -350,7 +350,7 @@ svg [stroke="#3ddc97"]{stroke:var(--green)}
 'use strict';
 
 // ================= Config & opslag =================
-var CFG_KEY = 'hq_cfg_v1', DEMO_KEY = 'hq_demo_v11', SEEN_KEY = 'hq_seen_v2', LOCAL_KEY = 'hq_local_v2';
+var CFG_KEY = 'hq_cfg_v1', DEMO_KEY = 'hq_demo_v12', SEEN_KEY = 'hq_seen_v2', LOCAL_KEY = 'hq_local_v2';
 function loadJ(k, d){ try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e){ return d; } }
 function saveJ(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 var cfg = loadJ(CFG_KEY, {});
@@ -381,10 +381,14 @@ function hash(s){ var h = 7; s = String(s); for (var i = 0; i < s.length; i++) h
 function nowIso(){ return new Date().toISOString(); }
 var DAY = 864e5;
 function dayNum(d){ d = new Date(d); if (isNaN(d)) d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); }
-function wIdx(d){ return Math.floor((dayNum(d) + 3) / 7); }
-function wMonday(w){ var u = new Date((w * 7 - 3) * DAY); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()); }
+// De week begint op zondag. wMonday(w) geeft de eerste dag van week w (een zondag).
+function wIdx(d){ return Math.floor((dayNum(d) + 4) / 7); }
+function wMonday(w){ var u = new Date((w * 7 - 4) * DAY); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()); }
 function isoWeekNo(d){ var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); var day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); var y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / DAY + 1) / 7); }
-function wLabel(w){ return 'Week ' + isoWeekNo(wMonday(w)); }
+function wLabel(w){ return 'Week ' + isoWeekNo(addD(wMonday(w), 1)); }
+// Plek van een weekdag (1=ma … 7=zo, zoals opgeslagen) in een week die op zondag begint: zo=1 … za=7
+function wpos(n){ n = num(n); return n ? n % 7 + 1 : 0; }
+function cap(s){ s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
 function pad2(n){ return (n < 10 ? '0' : '') + n; }
 function mKey(d){ d = new Date(d); if (isNaN(d)) d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
 function mIdx(k){ var p = String(k).split('-'); return Number(p[0]) * 12 + Number(p[1]) - 1; }
@@ -735,8 +739,9 @@ function demoAll(){ var S = demoRandom(Object.assign(demoSeed(), demoOnderhoud()
   // Doelen, voorraad en bestellingen
   var T0 = today0(), cw = wIdx(T0), dd = function(n){ return ymd(addD(T0, n)); };
   S.instellingen.doelen = JSON.stringify([
-    {id:'dg1', wie:'Auke', titel:'Sporten', em:'🏋️', pw:3, mini:'10 push-ups', prive:'nee', samen:'ja', sinds:dd(-30)},
-    {id:'dg2', wie:'Auke', titel:'Vitamines', em:'💊', pw:7, mini:'', prive:'nee', samen:'nee', sinds:dd(-30)},
+    {id:'dg1', wie:'Auke', titel:'Sporten', em:'🏋️', pw:3, mini:'10 push-ups', prive:'nee', samen:'ja', sinds:dd(-30), ik:'een sporter', bel:'Reep chocolade'},
+    {id:'dg5', wie:'Auke', titel:'Plank', em:'🧱', pw:5, mini:'', prive:'nee', samen:'nee', sinds:dd(-3), timer:30},
+    {id:'dg2', wie:'Auke', titel:'Vitamines', em:'💊', pw:7, pd:2, mini:'', prive:'nee', samen:'nee', sinds:dd(-30)},
     {id:'dg3', wie:'Cynthia', titel:'Mediteren', em:'🧘', pw:4, mini:'2 minuten ademen', prive:'nee', samen:'ja', sinds:dd(-30)},
     {id:'dg4', wie:'Cynthia', titel:'Hardlopen', em:'🏃', pw:2, mini:'', prive:'nee', samen:'ja', sinds:dd(-30)}]);
   S.instellingen.samendoel = JSON.stringify({titel:'Samen bewegen', em:'🤝', aantal:8, beloning:'Samen uit eten', weken:4});
@@ -909,7 +914,7 @@ function derive(S){
       var run = 0, miss = 0, base = g.pts === undefined || g.pts === '' ? 25 : num(g.pts), pw = Math.max(1, num(g.pw, 1));
       for (var w4 = wIdx(g.sinds || now); w4 < curW; w4++) {
         if (away(g.wie, w4)) continue;
-        var ownR = (dc[g.id + '|' + w4] || []).filter(function(a){ return a.type !== 'mee'; }), own = g.wie === 'Samen' ? Object.keys(ownR.reduce(function(o, a){ o[String(a.datum).slice(0, 10)] = 1; return o; }, {})).length : ownR.length, wEnd = wMonday(w4 + 1).getTime() - 1, tg = g.wie === 'Samen' ? 'Samen' : g.wie;
+        var ownR = (dc[g.id + '|' + w4] || []).filter(function(a){ return a.type !== 'mee'; }), own = (function(){ var C = {}, p = Math.max(1, Math.round(num(g.pd, 1))); ownR.forEach(function(a){ var k = String(a.datum).slice(0, 10); C[k] = (C[k] || 0) + 1; }); return Object.keys(C).filter(function(k){ return C[k] >= p; }).length; })(), wEnd = wMonday(w4 + 1).getTime() - 1, tg = g.wie === 'Samen' ? 'Samen' : g.wie;
         if (own >= pw) {
           var bonus = Math.min(75, 25 * miss);
           push(tg, base + bonus, null, tg === 'Samen' ? 'samen' : 'doel', 'Weekdoel ' + g.titel + (bonus ? ' (+' + bonus + ' bonus)' : ''), wEnd);
@@ -1065,8 +1070,12 @@ var root = document.getElementById('root');
 function me(){ return cfg.who; }
 function pColor(n){ var i = D ? D.spelers.indexOf(n) : 0; return i === 1 ? 'var(--p1)' : 'var(--p0)'; }
 
+// De laatste stand van de server blijft ook op de telefoon staan: dan opent de app meteen en werkt hij op de achtergrond bij
+var STATE_KEY = 'hq_state_v1';
+function keepState(S){ if (!cfg.demo && cfg.url) try { localStorage.setItem(STATE_KEY, JSON.stringify({url:cfg.url, at:Date.now(), S:S})); } catch(e){} }
 function setState(S, celebrate){
   var prev = D;
+  keepState(S);
   queue.forEach(function(o){ applyOps(S, o); });
   state = S; D = derive(S); lastSync = new Date(); online = true;
   if (!ovMonth) ovMonth = lastDataMonth();
@@ -1309,6 +1318,7 @@ function prijzen(){
   var I = me(), used = {}, out = [];
   (state.ingewisseld || []).forEach(function(r){ used[r.beloning_id] = r; });
   (state.aankopen || []).filter(function(a){ return a.wie === I || isSamenKoop(a); }).forEach(function(a){ var it = isSamenKoop(a) ? samenWinkel().filter(function(x){ return 'samen:' + x.id === a.item_id; })[0] : (state.winkel || []).filter(function(x){ return x.id === a.item_id; })[0], d = new Date(a.datum); out.push({key:'koop:' + a.id, em:(it && it.emoji) || '🎁', t:(isSamenKoop(a) ? '🤝 ' : '') + a.naam, sub:(koopOk(a) ? (isSamenKoop(a) ? 'Samen gekocht' : 'Gekocht') : a.wie === I ? '⏳ Wacht op akkoord van ' + D.other(me()) + ' ·' : '⏳ Wacht op jouw akkoord ·') + (isNaN(d) ? '' : ' ' + fmtD(d)), at:isNaN(d) ? 0 : d.getTime(), wacht:!koopOk(a)}); });
+  dBelEarned().forEach(function(x){ out.push({key:x.key, em:'🎁', t:x.g.bel, sub:'Weekdoel ' + (x.g.em || '') + ' ' + x.g.titel + ' gehaald · ' + wLabel(x.w).toLowerCase(), at:wMonday(x.w).getTime()}); });
   out.forEach(function(p){ p.used = used[p.key]; });
   return out.sort(function(a, b){ return b.at - a.at; });
 }
@@ -1600,7 +1610,7 @@ function ohOpen(id){
     (act0 === 'ja' ? '<button class="btn green full" id="oo-done" style="margin-top:6px">✅ Gedaan</button><div class="grid2" style="margin-top:10px"><button class="btn" id="oo-snooze">⏰ Later</button><button class="btn" id="oo-edit">✏️ Aanpassen</button></div>' :
       '<button class="btn primary full" id="oo-on" style="margin-top:6px">Weer aanzetten</button><button class="btn full" id="oo-edit" style="margin-top:10px">✏️ Aanpassen</button>') +
     (act0 === 'ja' && ohPartPct(t) < 75 ? '<div class="field" style="margin-top:12px"><label>Gedeeltelijk gedaan?' + (ohPartPct(t) ? ' (al ' + ohPartPct(t) + '%)' : '') + '</label>' + pctSeg('oo-p', 100 - ohPartPct(t)) + '<button class="btn full" id="oo-part" style="margin-top:8px">◐ Opslaan als gedeeltelijk</button><div class="tiny muted" style="margin-top:4px">De taak blijft openstaan voor de rest.</div></div>' : '') +
-    notesBlock('o:' + t.id) +
+    gebChips('oh', t.id, ohGeb(t)) + notesBlock('o:' + t.id) +
     (H.length ? '<div class="section">Geschiedenis</div><div class="list">' + H.slice(0, 6).map(function(l, k){ return '<div class="item"><div class="ic" style="width:34px;height:34px;font-size:15px">✅</div><div class="grow"><div class="small">' + fmtD(pd(l.datum), true) + ' · ' + esc(l.wie) + (num(l.kosten) ? ' · ' + E(num(l.kosten)) : '') + '</div>' + (l.notitie ? '<div class="tiny muted">' + esc(l.notitie) + '</div>' : '') + '</div>' + (k === 0 ? '<button class="btn small" id="oo-undo">Ongedaan</button>' : '') + '</div>'; }).join('') + '</div>' : ''));
   var on = function(sel, fn){ var b = bg.querySelector(sel); if (b) b.onclick = fn; };
   on('#oo-done', function(){ ohDoneSheet(t.id); });
@@ -1869,7 +1879,7 @@ function weekAll(sel){
   return out;
 }
 function afvalTaskTitle(o){ var n = ddiff(today0(), o.d); return (o.b.emoji || '🗑️') + ' ' + o.b.soort + ' buiten zetten'; }
-function afvalWhen(o){ var n = ddiff(today0(), o.d); return n === 0 ? 'ophaling vandaag' : n === 1 ? 'vanavond' : DAGK[addD(o.d, -1).getDay()] + 'avond · ophaling ' + DAGK[o.d.getDay()] + ' ' + o.d.getDate() + ' ' + MKORT[o.d.getMonth()]; }
+function afvalWhen(o){ var n = ddiff(today0(), o.d); return n === 0 ? 'ophaling vandaag' : n === 1 ? 'vanavond' : cap(DAGK[addD(o.d, -1).getDay()]) + '-avond · ophaling ' + DAGK[o.d.getDay()] + ' ' + o.d.getDate() + ' ' + MKORT[o.d.getMonth()]; }
 function afvalRow(x){
   var o = x.o, out = afvalOut(o);
   return '<div class="task' + (x.done ? ' done' : '') + '"><button class="check" data-a="' + (x.done ? 'afundo' : 'afoutx') + '" data-id="' + esc(o.b.id) + '" data-d="' + o.orig + '" aria-label="Buiten gezet">' + (x.done ? '✓' : '') + '</button>' +
@@ -1891,16 +1901,99 @@ function homeTaskLine(x){
 // ---------- Huis ----------
 var ONDSOORT = {Raam:'🪟', Kozijn:'🪟', Deur:'🚪', Daklijst:'🏠', Dak:'🏠', Goot:'🌧️', Gevel:'🧱', Vloer:'🟫', Wand:'🧱', Overig:'🔧'};
 var BSOORT = {Tekening:'📐', Vergunning:'📜', Offerte:'🧾', Factuur:'💶', Garantie:'🛡️', Foto:'📷', Rapport:'📋', Overig:'📄'};
+// ---------- Huis: gebieden (Huis, Tuin, Tuinhuis …) en ideeën per gebied ----------
+// Gebieden staan in de instellingen (gebieden). Welk onderhoud bij welk gebied hoort, raadt de app; aanpassen kan per taak (oh_gebied).
+var huisGeb = 'alles';
+var GEBEM = {huis:'🏠', tuin:'🌳', tuinhuis:'🛖', garage:'🚗', schuur:'🛖', aanbouw:'🏗️', zolder:'📦', kelder:'🕯️', balkon:'🪴', serre:'🌿', oprit:'🚗', vijver:'🐟', kas:'🌱', moestuin:'🥕', dak:'🏠', keuken:'🍳', badkamer:'🛁'};
+function gebieden(){ var v = jset('gebieden', null); return Array.isArray(v) && v.length ? v : [{n:'Huis', em:'🏠'}, {n:'Tuin', em:'🌳'}, {n:'Tuinhuis', em:'🛖'}]; }
+function gebEm(n){ var g = gebieden().filter(function(x){ return x.n === n; })[0]; if (g) return g.em; var k = Object.keys(GEBEM).filter(function(x){ return String(n).toLowerCase().indexOf(x) >= 0; })[0]; return k ? GEBEM[k] : '📍'; }
+// Raad het gebied aan de hand van de tekst
+function gebRaad(txt, cat){
+  var s = String(txt || '').toLowerCase(), G = gebieden().map(function(x){ return x.n; });
+  var hit = G.filter(function(n){ return n !== 'Huis' && n !== 'Tuin' && s.indexOf(n.toLowerCase()) >= 0; })[0]; if (hit) return hit;
+  if (G.indexOf('Tuin') >= 0 && (cat === 'Tuin' || /tuin|terras|bestrating|schutting|gazon|haag|onkruid|bladeren|regenton|snoei|boom|bomen|struik|rozen|hortensia|lavendel|bollen/.test(s))) return 'Tuin';
+  return G.indexOf('Huis') >= 0 ? 'Huis' : G[0];
+}
+function ohGeb(t){ var m = jset('oh_gebied', {}) || {}; return m[t.id] || gebRaad(t.titel, t.categorie); }
+function odGeb(o){ var m = jset('od_gebied', {}) || {}; return m[o.id] || gebRaad([o.naam, o.soort, o.plek, o.notitie].join(' ')); }
+function vbGeb(v){ var m = jset('vb_gebied', {}) || {}; return m[v.id] || gebRaad([v.titel, v.onderdeel, v.notitie].join(' ')); }
+function gebFilter(S0, g){
+  var oh = {}; (S0.onderhoud || []).forEach(function(t){ if (ohGeb(t) === g) oh[t.id] = 1; });
+  return Object.assign({}, S0, {
+    onderhoud:(S0.onderhoud || []).filter(function(t){ return oh[t.id]; }),
+    onderhoudlog:(S0.onderhoudlog || []).filter(function(l){ return String(l.taak_id).indexOf('afval:') === 0 || oh[l.taak_id]; }),
+    onderdelen:(S0.onderdelen || []).filter(function(o){ return odGeb(o) === g; }),
+    verbouwingen:(S0.verbouwingen || []).filter(function(v){ return vbGeb(v) === g; })
+  });
+}
+function gebTabs(){
+  var G = gebieden(), idee = function(n){ return ideeen(n).length; };
+  return '<div class="chips" style="margin-bottom:8px">' + [{n:'alles', em:'🏡', lbl:'Alles'}].concat(G.map(function(x){ return {n:x.n, em:x.em, lbl:x.n}; })).map(function(x){
+    var c = x.n === 'alles' ? 0 : idee(x.n);
+    return '<button class="chip ' + (huisGeb === x.n ? 'on' : '') + '" data-a="hgeb" data-id="' + esc(x.n) + '">' + esc(x.em + ' ' + x.lbl) + (c ? ' <span class="tiny muted">💡' + c + '</span>' : '') + '</button>';
+  }).join('') + '<button class="chip" data-a="hgebnew" aria-label="Gebied toevoegen">＋</button></div>';
+}
+function ideeen(g){ return (state.notities || []).filter(function(n){ return String(n.taak_key).indexOf('idee:') === 0 && (!g || n.taak_key === 'idee:' + g); }).sort(function(a, b){ return String(b.datum).localeCompare(String(a.datum)); }); }
+function ideeView(){
+  var G = huisGeb === 'alles' ? gebieden().map(function(x){ return x.n; }) : [huisGeb];
+  var h = '<div class="card"><div class="label">💡 Nieuw idee' + (huisGeb === 'alles' ? '' : ' voor ' + esc(gebEm(huisGeb) + ' ' + huisGeb)) + '</div>' +
+    (huisGeb === 'alles' ? '<div class="chips" style="margin-top:8px">' + gebieden().map(function(x, i){ return '<button class="chip ' + (i === 0 ? 'on' : '') + '" data-a="idegsel" data-ideg="' + esc(x.n) + '">' + esc(x.em + ' ' + x.n) + '</button>'; }).join('') + '</div>' : '') +
+    '<div class="flex" style="margin-top:8px"><input id="id-in" placeholder="bijv. compostbak achter in de tuin" autocomplete="off" enterkeyhint="done"><button class="btn primary" data-a="ideeadd" style="padding:0 16px">＋</button></div></div>';
+  var any = false;
+  G.forEach(function(g){
+    var L = ideeen(g); if (!L.length) return; any = true;
+    h += '<div class="section">' + esc(gebEm(g) + ' ' + g) + ' <span class="muted">· ' + L.length + '</span></div><div class="card list">' + L.map(function(n){
+      var d = pd(n.datum) || new Date(n.datum);
+      return '<div class="item"><div class="grow" style="min-width:0"><div class="small" style="font-weight:600">' + esc(n.tekst) + '</div><div class="tiny muted">' + esc(n.wie || '') + (isNaN(d) ? '' : ' · ' + fmtD(d)) + '</div></div><button class="btn small" data-a="ideeplan" data-id="' + esc(n.id) + '" title="Maak er een plan van">📐</button><button class="btn small" data-a="ideedel" data-id="' + esc(n.id) + '" aria-label="Verwijderen">✕</button></div>';
+    }).join('') + '</div>';
+  });
+  if (!any) h += '<div class="card"><div class="small muted">Zet hier alles neer wat jullie ooit willen: een compostbak in de tuin, een werkbank in het tuinhuis, een raam in de badkamer. Met 📐 maak je er later een plan van bij de verbouwingen.</div></div>';
+  return h;
+}
+function ideeAdd(){
+  var i = document.getElementById('id-in'), t = i ? i.value.trim() : ''; if (!t) return;
+  var g = huisGeb !== 'alles' ? huisGeb : ((document.querySelector('[data-ideg].on') || {}).dataset || {}).ideg || gebieden()[0].n;
+  i.value = ''; keepFocus = '#id-in';
+  act([{op:'add', tab:'notities', row:{id:uid('n'), taak_key:'idee:' + g, tekst:t, wie:me(), datum:nowIso()}}], '💡 Idee bewaard bij ' + g);
+}
+function ideePlan(id){
+  var n = (state.notities || []).filter(function(x){ return x.id === id; })[0]; if (!n) return;
+  var g = String(n.taak_key).slice(5), vid = uid('v'), m = jset('vb_gebied', {}) || {}; m[vid] = g;
+  act([{op:'add', tab:'verbouwingen', row:{id:vid, titel:n.tekst, status:'Gepland', datum:'', kosten:'', onderdeel:g, gemaakt_op:ymd(today0()), notitie:'Idee van ' + (n.wie || me())}}, {op:'set', key:'vb_gebied', value:JSON.stringify(m)}, {op:'remove', tab:'notities', id:n.id}], '📐 Staat nu bij de plannen');
+}
+function gebNieuw(){
+  var n = (prompt('Naam van het gebied (bijv. Garage, Schuur, Aanbouw)') || '').trim(); if (!n) return;
+  var G = gebieden(); if (G.some(function(x){ return x.n.toLowerCase() === n.toLowerCase(); })) return toast('Bestaat al');
+  var k = Object.keys(GEBEM).filter(function(x){ return n.toLowerCase().indexOf(x) >= 0; })[0];
+  G.push({n:n, em:k ? GEBEM[k] : '📍'}); huisGeb = n;
+  act([{op:'set', key:'gebieden', value:JSON.stringify(G)}], gebEm(n) + ' ' + n + ' toegevoegd');
+}
+// Chips om in een detailscherm het gebied te kiezen
+function gebChips(kind, id, cur){
+  return '<div class="field" style="margin-top:12px"><label>📍 Hoort bij</label><div class="chips" style="margin:0">' + gebieden().map(function(x){ return '<button class="chip ' + (x.n === cur ? 'on' : '') + '" data-a="gebset" data-id="' + esc(kind + '|' + id + '|' + x.n) + '">' + esc(x.em + ' ' + x.n) + '</button>'; }).join('') + '</div></div>';
+}
+function gebSet(v){
+  var p = String(v).split('|'), kind = p[0], id = p[1], g = p.slice(2).join('|'), key = kind + '_gebied', m = jset(key, {}) || {};
+  m[id] = g; act([{op:'set', key:key, value:JSON.stringify(m)}], '📍 Hoort nu bij ' + g);
+  if (kind === 'oh') ohOpen(id);
+}
+
 function huisTabView(){
-  var subs = [['over','Overzicht'],['plan','Onderhoud'],['log','Logboek'],['boek','Huisboek']];
-  if (['over','plan','log','boek'].indexOf(ohSub) < 0) ohSub = ohSub === 'afval' ? 'plan' : 'over';
-  var h = '<div class="subnav"><div class="seg">' + subs.map(function(s){ return '<button class="' + (ohSub === s[0] ? 'on' : '') + '" data-oh="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>';
+  var subs = [['over','Overzicht'],['plan','Onderhoud'],['idee','💡 Ideeën'],['log','Log'],['boek','Boek']];
+  if (['over','plan','idee','log','boek'].indexOf(ohSub) < 0) ohSub = ohSub === 'afval' ? 'plan' : 'over';
+  if (huisGeb !== 'alles' && !gebieden().some(function(x){ return x.n === huisGeb; })) huisGeb = 'alles';
+  var h = '<div class="subnav">' + gebTabs() + '<div class="seg" style="flex-wrap:nowrap;overflow-x:auto">' + subs.map(function(s){ return '<button class="' + (ohSub === s[0] ? 'on' : '') + '" data-oh="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>';
+  if (ohSub === 'idee') return h + ideeView();
   if (!ohReady()) return h + '<div class="card"><div class="mid">Nog één stap 🔧</div><div class="small muted" style="margin-top:8px">Het script achter de sheet moet nog bijgewerkt worden.</div></div>';
-  if (ohSub === 'plan') {
-    h += '<div class="chips">' + [['plan','📋 Planning'],['afval','🗑️ Afval']].map(function(x){ return '<button class="chip ' + (ohPlanSub === x[0] ? 'on' : '') + '" data-ohp="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
-    return h + (ohPlanSub === 'afval' ? ohAfvalView() : ohPlanView());
-  }
-  return h + ({over:huisOverView, log:ohLogView, boek:ohBoekView}[ohSub])();
+  // Per gebied: alleen het onderhoud, de onderdelen en verbouwingen van dat gebied
+  var S0 = state; if (huisGeb !== 'alles') state = gebFilter(S0, huisGeb);
+  try {
+    if (ohSub === 'plan') {
+      h += '<div class="chips">' + [['plan','📋 Planning'],['afval','🗑️ Afval']].map(function(x){ return '<button class="chip ' + (ohPlanSub === x[0] ? 'on' : '') + '" data-ohp="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      return h + (ohPlanSub === 'afval' ? ohAfvalView() : ohPlanView());
+    }
+    return h + ({over:huisOverView, log:ohLogView, boek:ohBoekView}[ohSub])();
+  } finally { state = S0; }
 }
 function perMaand(l){ var b = num(l.bedrag); return l.per === 'jaar' ? b / 12 : l.per === 'kwartaal' ? b / 3 : b; }
 function huisLasten(){ return (state.vastelasten || []).filter(function(l){ return String(l.huis).toLowerCase() === 'ja'; }); }
@@ -2195,21 +2288,14 @@ function samenDoel(){ var v = jset('samendoel', null); return v && num(v.aantal)
 function dgOp(list){ return {op:'set', key:'doelen', value:JSON.stringify(list)}; }
 function dRows(gid){ return (state.afgevinkt || []).filter(function(a){ return a.taak_id === 'doel:' + gid; }); }
 function dIsCheck(a){ return a.type === 'doel' || a.type === 'doelmini'; }
-function dWeek(g, w){ return dRows(g.id).filter(function(a){ return dIsCheck(a) && num(a.week) === w; }); }
+// Gedane dagen in week w (een dag telt als hij vaak genoeg is afgevinkt)
+function dWeek(g, w){ return dDays(g, dRows(g.id).filter(function(a){ return dIsCheck(a) && num(a.week) === w; })); }
 function dOn(g, day, type){ return dRows(g.id).filter(function(a){ return (type ? a.type === type : dIsCheck(a)) && String(a.datum).slice(0, 10) === day; }); }
 function dVisible(g){ return g.wie === me() || String(g.prive) !== 'ja'; }
 function dSamenCount(w){ var n = 0; doelen().forEach(function(g){ if (String(g.samen) !== 'nee') n += dRows(g.id).filter(function(a){ return (dIsCheck(a) || a.type === 'mee') && num(a.week) === w; }).length; }); return n; }
 function dDots(g, w){
   var n = dWeek(g, w).length, pw = Math.max(1, num(g.pw, 1));
   return '<span style="display:inline-flex;gap:3px;vertical-align:middle">' + Array.apply(null, Array(Math.min(7, Math.max(pw, n)))).map(function(_, i){ return '<i style="width:8px;height:8px;border-radius:50%;display:inline-block;background:' + (i < n ? (g.wie === 'Samen' ? 'var(--gold)' : pColor(g.wie)) : 'var(--card2)') + '"></i>'; }).join('') + '</span>';
-}
-function dCheck(gid, mini){
-  var g = doelen().filter(function(x){ return x.id === gid; })[0]; if (!g) return;
-  var T = ymd(today0()), have = dOn(g, T)[0];
-  if (have) return act([{op:'remove', tab:'afgevinkt', id:have.id}], 'Teruggezet', 0, true);
-  var n = dWeek(g, D.curW).length + 1, pw = Math.max(1, num(g.pw, 1));
-  act([{op:'add', tab:'afgevinkt', row:{id:uid('a'), taak_id:'doel:' + gid, week:D.curW, wie:me(), type:mini ? 'doelmini' : 'doel', datum:T}}],
-    (g.em || '🎯') + ' ' + (mini ? 'Mini-versie telt ook! ' : '') + (n >= pw ? (n === pw ? 'Weekdoel gehaald! 🎉' : n + '× deze week') : n + ' van ' + pw + ' deze week'), n === pw ? 140 : 60, true);
 }
 function dSocial(gid, type){
   var g = doelen().filter(function(x){ return x.id === gid; })[0]; if (!g) return;
@@ -2219,18 +2305,201 @@ function dSocial(gid, type){
   notify(g.wie, msg[0], msg[1]);
   act([{op:'add', tab:'afgevinkt', row:{id:uid('a'), taak_id:'doel:' + gid, week:D.curW, wie:me(), type:type, datum:T}}], {hi5:'🙌 High five gegeven', duw:'👋 Duwtje gegeven', mee:'🤝 Telt mee voor het samen-doel'}[type], type === 'hi5' ? 50 : 0, true);
 }
+// ---------- Doelen: per dag, identiteit, timer, beloning, volgorde ----------
+var dgSub = 'mijn', dgOrder = false;
+function dPer(g){ return Math.max(1, Math.round(num(g.pd, 1))); }
+// Een dag telt als gedaan als je hem zo vaak hebt afgevinkt als je per dag wilt (standaard 1×)
+function dDays(g, rows){ var C = {}, p = dPer(g); rows.forEach(function(a){ var k = String(a.datum).slice(0, 10); C[k] = (C[k] || 0) + 1; }); return Object.keys(C).filter(function(k){ return C[k] >= p; }); }
+function dDoneRow(g, day){ var R = dOn(g, day); return R.length >= dPer(g) ? R[R.length - 1] : null; }
+// Wie ben je als je dit doet? Suggesties per soort doel
+var DGIK = [
+  [/sport|gym|fitness|kracht/, ['een sporter', 'iemand die sterk en fit is', 'iemand die nooit een training overslaat']],
+  [/hardlop|rennen|run/, ['een hardloper', 'iemand die altijd in beweging is']],
+  [/wandel|stappen|lopen/, ['iemand die elke dag beweegt', 'een wandelaar']],
+  [/fiets/, ['een fietser', 'iemand die elke dag beweegt']],
+  [/zwem/, ['een zwemmer']],
+  [/yoga|stretch|rek/, ['iemand die soepel en sterk blijft', 'een yogi']],
+  [/medit|adem|rust/, ['iemand die rust in zichzelf vindt', 'iemand die kalm blijft']],
+  [/vitamine|pil|supplement/, ['iemand die goed voor zichzelf zorgt', 'iemand die gezondheid serieus neemt']],
+  [/water|drinken/, ['iemand die goed voor zichzelf zorgt']],
+  [/lezen|boek/, ['een lezer', 'iemand die elke dag iets leert']],
+  [/slaap|bed|vroeg/, ['iemand die goed uitrust', 'een vroege vogel']],
+  [/groente|gezond|eten|fruit/, ['iemand die gezond eet', 'iemand die bewust en gezond eet']],
+  [/alcohol|drank|bier|wijn/, ['iemand die niet drinkt', 'iemand die geen alcohol nodig heeft']],
+  [/rook|sigaret|vape/, ['geen roker', 'iemand die vrij is van roken']],
+  [/suiker|snoep|snack/, ['iemand die geen suiker nodig heeft', 'iemand die bewust eet']],
+  [/telefoon|scherm|social|insta/, ['iemand die bewust met de telefoon omgaat', 'iemand die aanwezig is in het moment']],
+  [/dagboek|schrijf|journal/, ['een schrijver', 'iemand die elke dag even stilstaat']],
+  [/taal|leren|studie|cursus/, ['iemand die elke dag leert', 'een student']],
+  [/tanden|floss/, ['iemand met een stralende lach']],
+  [/opruim|schoon|huis/, ['iemand met een opgeruimd huis', 'iemand die het netjes houdt']],
+  [/spaar|geld|budget/, ['iemand die goed met geld omgaat', 'een spaarder']],
+  [/bel|vrienden|familie|contact/, ['iemand die er is voor de mensen om zich heen']]
+];
+function dIkSugg(t){ var s = String(t || '').toLowerCase(), hit = DGIK.filter(function(x){ return x[0].test(s); })[0]; return hit ? hit[1] : ['iemand die doorzet', 'iemand die afspraken met zichzelf nakomt']; }
+function dIk(g){ return String(g.ik || '').trim() || dIkSugg(g.titel)[0]; }
+function ikZin(g, nDays, pw){
+  var ik = dIk(g), n = dRows(g.id).filter(dIsCheck).length;
+  var V = ['Jij bent ' + ik + '.', 'Dit is wie je bent: ' + ik + '.', 'Weer een stem voor wie je bent: ' + ik + '.', 'Je bent het niet aan het proberen. Je bent ' + ik + '.', 'Zo ziet ' + ik + ' eruit. Dat ben jij.'];
+  return (g.em || '🎯') + ' ' + V[n % V.length] + (nDays === pw ? ' Weekdoel gehaald 🎉' : nDays < pw ? ' (' + nDays + '/' + pw + ')' : '');
+}
+function dCheck(gid, mini){
+  var g = doelen().filter(function(x){ return x.id === gid; })[0]; if (!g) return;
+  var T = ymd(today0()), R = dOn(g, T), per = dPer(g);
+  if (R.length >= per) return act([{op:'remove', tab:'afgevinkt', id:R[R.length - 1].id}], per > 1 ? 'Eén teruggezet' : 'Teruggezet', 0, true);
+  var cnt = R.length + 1, dayDone = cnt >= per, pw = Math.max(1, num(g.pw, 1)), nDays = dWeek(g, D.curW).length + (dayDone ? 1 : 0);
+  var msg = !dayDone ? (g.em || '🎯') + ' ' + cnt + ' van ' + per + ' vandaag' : (mini ? 'Mini telt ook. ' : '') + ikZin(g, nDays, pw);
+  if (dayDone && nDays === pw && g.bel) msg += ' 🎁 ' + g.bel;
+  act([{op:'add', tab:'afgevinkt', row:{id:uid('a'), taak_id:'doel:' + gid, week:D.curW, wie:me(), type:mini ? 'doelmini' : 'doel', datum:T}}], msg, nDays === pw && dayDone ? 140 : dayDone ? 60 : 20, true);
+}
+// Weekbeloning per doel (bijv. een reep chocolade): verdiend in elke week dat het weekdoel gehaald is
+function dBelEarned(){
+  var out = [];
+  normDoelen().filter(function(g){ return g.bel && g.wie === me(); }).forEach(function(g){
+    var pw = Math.max(1, num(g.pw, 1)), from = Math.max(wIdx(g.sinds || new Date()), D.curW - 1);
+    for (var w = from; w <= D.curW; w++) if (dWeek(g, w).length >= pw) out.push({g:g, w:w, key:'dgbel:' + g.id + '|' + w});
+  });
+  return out;
+}
+function dBelOpen(){ var used = {}; (state.ingewisseld || []).forEach(function(r){ used[r.beloning_id] = 1; }); return dBelEarned().filter(function(x){ return !used[x.key]; }); }
 function dRow(g, full){
-  var T = ymd(today0()), mine = gMine(g), done = dOn(g, T)[0], n = dWeek(g, D.curW).length, pw = Math.max(1, num(g.pw, 1));
-  var hi = dOn(g, T, 'hi5'), mee = dOn(g, T, 'mee');
-  var right = '';
-  if (mine) right = '<button class="check rond" data-a="dgcheck" data-id="' + esc(g.id) + '" style="' + (done ? 'background:var(--green);border-color:var(--green);color:#062015' : '') + '" aria-label="Afvinken">' + (done ? '✓' : '') + '</button>';
+  var T = ymd(today0()), mine = gMine(g), R = dOn(g, T), per = dPer(g), done = R.length >= per ? R[R.length - 1] : null, n = dWeek(g, D.curW).length, pw = Math.max(1, num(g.pw, 1));
+  var hi = dOn(g, T, 'hi5'), mee = dOn(g, T, 'mee'), right = '';
+  if (full && dgOrder && mine) right = '<button class="btn small" data-a="dgup" data-id="' + esc(g.id) + '" aria-label="Omhoog">▲</button><button class="btn small" data-a="dgdown" data-id="' + esc(g.id) + '" aria-label="Omlaag">▼</button>';
+  else if (mine) right = (num(g.timer) && !done ? '<button class="btn small" data-a="dgtimer" data-id="' + esc(g.id) + '" aria-label="Timer">⏱️</button>' : '') +
+    '<button class="check rond" data-a="dgcheck" data-id="' + esc(g.id) + '" style="' + (done ? 'background:var(--green);border-color:var(--green);color:#062015' : R.length ? 'border-color:var(--green);color:var(--green);font-size:11px' : '') + '" aria-label="Afvinken">' + (done ? '✓' : R.length ? R.length + '/' + per : '') + '</button>';
   else if (done) right = (hi.some(function(a){ return a.wie === me(); }) ? '<span class="pill gold">🙌</span>' : '<button class="btn small" data-a="dghi5" data-id="' + esc(g.id) + '">🙌</button>') + (String(g.samen) === 'ja' && !mee.some(function(a){ return a.wie === me(); }) ? '<button class="btn small" data-a="dgmee" data-id="' + esc(g.id) + '" title="Ik deed mee">🤝</button>' : '');
   else right = dOn(g, T, 'duw').some(function(a){ return a.wie === me(); }) ? '<span class="tiny muted">👋 gestuurd</span>' : '<button class="btn small" data-a="dgduw" data-id="' + esc(g.id) + '">👋 Duwtje</button>';
   var extra = (done && done.type === 'doelmini' ? ' · mini' : '') + (hi.length && mine ? ' · 🙌 van ' + esc(hi.map(function(a){ return a.wie; }).join(', ')) : '') + (mee.length ? ' · 🤝 ' + esc(mee.map(function(a){ return a.wie; }).join(', ')) + ' deed mee' : '') + (duwFor(g) && mine && !done ? ' · <span style="color:var(--gold)">👋 duwtje van ' + esc(D.other(me())) + '</span>' : '');
-  return '<div class="item" style="gap:10px"><div class="ic" style="width:38px;height:38px;font-size:19px">' + esc(g.em || '🎯') + '</div><div class="grow" style="min-width:0' + (mine ? ';cursor:pointer' : '') + '"' + (mine && full ? ' data-a="dgedit" data-id="' + esc(g.id) + '"' : '') + '><div class="small" style="font-weight:650">' + esc(g.titel) + (mine ? '' : ' <span class="tiny" style="color:' + pColor(g.wie) + '">' + esc(g.wie) + '</span>') + (String(g.prive) === 'ja' ? ' <span class="tiny muted">🔒</span>' : '') + '</div>' +
-    '<div class="tiny muted">' + dDots(g, D.curW) + ' ' + n + '/' + pw + ' deze week' + (n >= pw ? ' ✓' : '') + (D.dStreak[g.id] ? ' · 🔥 ' + D.dStreak[g.id] + ' wk' : '') + (mine && D.dBonus[g.id] ? ' · <span style="color:var(--gold)">+' + D.dBonus[g.id] + ' bonus als het deze week lukt</span>' : '') + extra + '</div>' +
+  var pc = Math.round(clamp(n / pw) * 100), col = g.wie === 'Samen' ? 'var(--gold)' : pColor(g.wie);
+  var bel = g.bel && mine ? (n >= pw ? (dBelOpen().some(function(x){ return x.g.id === g.id && x.w === D.curW; }) ? '<div class="small" style="margin-top:4px;color:var(--gold)">🎁 Verdiend: <b>' + esc(g.bel) + '</b></div>' : '') : '<div class="tiny muted" style="margin-top:2px">🎁 ' + esc(g.bel) + ' bij ' + pw + '/' + pw + '</div>') : '';
+  return '<div class="item" style="gap:10px;align-items:center"><div class="ic" style="width:38px;height:38px;font-size:19px">' + esc(g.em || '🎯') + '</div><div class="grow" style="min-width:0' + (mine ? ';cursor:pointer' : '') + '"' + (mine && full ? ' data-a="dgedit" data-id="' + esc(g.id) + '"' : '') + '>' +
+    '<div class="small" style="font-weight:650">' + esc(g.titel) + (per > 1 ? ' <span class="tiny muted">' + per + '× per dag</span>' : '') + (mine ? '' : ' <span class="tiny" style="color:' + pColor(g.wie) + '">' + esc(g.wie) + '</span>') + (String(g.prive) === 'ja' ? ' <span class="tiny muted">🔒</span>' : '') + '</div>' +
+    '<div class="bar thin" style="margin:6px 0 4px;height:7px"><i style="width:' + pc + '%;background:' + col + '"></i></div>' +
+    '<div class="tiny muted">' + n + '/' + pw + ' deze week' + (n >= pw ? ' ✓' : '') + (D.dStreak[g.id] ? ' · 🔥 ' + D.dStreak[g.id] + ' wk' : '') + (mine && D.dBonus[g.id] ? ' · <span style="color:var(--gold)">+' + D.dBonus[g.id] + ' bonus als het lukt</span>' : '') + extra + '</div>' + bel +
     (mine && g.mini && !done ? '<button class="tiny" data-a="dgmini" data-id="' + esc(g.id) + '" style="color:var(--blue);padding:4px 0 0">of de mini-versie: ' + esc(g.mini) + '</button>' : '') + '</div><div class="flex" style="gap:6px">' + right + '</div></div>';
 }
+function dMini(g){
+  var T = ymd(today0()), R = dOn(g, T), per = dPer(g), done = R.length >= per, n = dWeek(g, D.curW).length, pw = Math.max(1, num(g.pw, 1)), mine = gMine(g);
+  var right = mine ? '<button class="check rond" data-a="dgcheck" data-id="' + esc(g.id) + '" style="' + (done ? 'background:var(--green);border-color:var(--green);color:#062015' : R.length ? 'border-color:var(--green);color:var(--green);font-size:11px' : '') + '" aria-label="Afvinken">' + (done ? '✓' : R.length ? R.length + '/' + per : '') + '</button>' : (done ? '<span class="pill gold">✓ vandaag</span>' : '');
+  return '<div class="flex" style="padding:6px 0"><div style="font-size:18px;width:24px;text-align:center">' + esc(g.em || '🎯') + '</div><div class="small" style="flex:1;min-width:0;cursor:pointer" data-a="dgedit" data-id="' + esc(g.id) + '"><b style="font-weight:650">' + esc(g.titel) + '</b>' + (g.wie === 'Samen' ? ' <span class="tiny muted">samen</span>' : !mine ? ' <span class="tiny" style="color:' + pColor(g.wie) + '">' + esc(g.wie) + '</span>' : '') + ' <span class="tiny muted">' + n + '/' + pw + '</span>' +
+    '<div class="bar thin" style="margin:4px 0 0;height:5px"><i style="width:' + Math.round(clamp(n / pw) * 100) + '%"></i></div></div>' + (mine && num(g.timer) && !done ? '<button class="btn small" data-a="dgtimer" data-id="' + esc(g.id) + '">⏱️</button>' : '') + right + '</div>';
+}
+function dWeekStrip(g){
+  var mon = wMonday(D.curW), T = today0(), per = dPer(g);
+  return '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:-4px 0 10px 50px">' + [0, 1, 2, 3, 4, 5, 6].map(function(i){
+    var d = addD(mon, i), c = dOn(g, ymd(d)).length, on = c >= per, part = c && !on;
+    return '<div style="text-align:center;padding:4px 0;border-radius:8px;font-size:11px;background:' + (on ? pColor(g.wie) : part ? 'rgba(61,220,151,.25)' : 'var(--card2)') + ';color:' + (on ? '#0f1115' : 'var(--muted)') + ';font-weight:700;opacity:' + (d > T ? .4 : 1) + '">' + DAGK[d.getDay()] + '</div>';
+  }).join('') + '</div>';
+}
+function dgVerdiendCard(){
+  var L = dBelOpen(); if (!L.length) return '';
+  return '<div class="card goal"><div class="label">🎁 Verdiend</div>' + L.map(function(x){
+    return '<div class="sugg"><div class="grow" style="flex:1;min-width:0"><div class="small" style="font-weight:650">' + esc(x.g.bel) + '</div><div class="tiny muted">' + esc((x.g.em || '🎯') + ' ' + x.g.titel) + ' · ' + (x.w === D.curW ? 'deze week' : wLabel(x.w).toLowerCase()) + '</div></div><button class="btn small green" data-a="prizeuse" data-id="' + esc(x.key) + '">Genoten ✓</button></div>';
+  }).join('') + '</div>';
+}
+function doelenView(){
+  var G = normDoelen(), M = G.filter(function(g){ return g.wie === me(); }), O = G.filter(function(g){ return g.wie !== me(); }), SD = samenDoel(), other = D.other(me());
+  var subs = [['mijn','🎯 Mijn doelen'],['ander','👀 ' + other],['samen','🤝 Samen'],['week','💬 Week']];
+  var h = '<div class="subnav"><div class="seg">' + subs.map(function(s){ return '<button class="' + (dgSub === s[0] ? 'on' : '') + '" data-a="dgsub" data-id="' + s[0] + '">' + esc(s[1]) + '</button>'; }).join('') + '</div></div>';
+  if (dgSub === 'ander') {
+    return h + (O.length ? '<div class="card list">' + O.map(function(g){ return dRow(g, true) + dWeekStrip(g); }).join('') + '</div><div class="tiny muted" style="margin:-4px 0 12px">👋 Duwtje = een seintje als het vandaag nog niet gedaan is. 🙌 High five als het wel gedaan is. 🤝 Deed je mee? Dan telt het voor jullie samen-doel.</div>'
+      : '<div class="card"><div class="small muted">' + esc(other) + ' heeft nog geen doelen die jij mag zien.</div></div>');
+  }
+  if (dgSub === 'samen') {
+    h += '<div class="between" style="margin:6px 0 8px"><div class="section" style="margin:0">🤝 Samen-doel</div><button class="btn small" data-a="sdedit">' + (SD ? '✏️' : '+ Samen-doel') + '</button></div>';
+    h += SD ? '<div class="card">' + samenBar() + '</div>' : '<div class="card"><div class="small muted">Eén doel dat jullie samen vullen, bijvoorbeeld “deze week samen 8× bewogen”. Elke keer dat een van jullie een doel afvinkt dat meetelt, of meedoet met de ander, gaat de balk omhoog.</div></div>';
+    return h + tijdWidget('normaal');
+  }
+  if (dgSub === 'week') {
+    h += checkinCard();
+    var hist = []; for (var w = D.curW; w > D.curW - 8; w--) { var Mo = moods(w); if (Mo.length) hist.push({w:w, M:Mo}); }
+    return h + (hist.length ? '<div class="section">💬 Hoe ging jullie week</div><div class="card list">' + hist.map(function(x){ return '<div class="item" style="display:block"><div class="tiny muted">' + wLabel(x.w) + '</div>' + x.M.map(function(n){ var p = String(n.tekst).split('|'); return '<div class="small"><b style="color:' + pColor(n.wie) + '">' + esc(n.wie) + '</b> ' + MOOD[num(p[0])] + ' ' + esc(p.slice(1).join('|')) + '</div>'; }).join('') + '</div>'; }).join('') + '</div>'
+      : '<div class="card"><div class="small muted">Op vrijdag, zaterdag en zondag vraagt de app hoe jullie week ging. Jullie antwoorden komen hier te staan.</div></div>');
+  }
+  // Mijn doelen
+  h += checkinCard() + dgVerdiendCard();
+  if (M.length) {
+    var tot = sum(M, function(g){ return Math.max(1, num(g.pw, 1)); }), got = sum(M, function(g){ return Math.min(dWeek(g, D.curW).length, Math.max(1, num(g.pw, 1))); }), full = M.filter(function(g){ return dWeek(g, D.curW).length >= Math.max(1, num(g.pw, 1)); }).length;
+    h += '<div class="card"><div class="between"><div class="label">📈 Deze week</div><b class="small">' + Math.round(got / tot * 100) + '%</b></div><div class="bar green" style="height:12px;margin:10px 0 6px"><i style="width:' + Math.round(got / tot * 100) + '%"></i></div><div class="tiny muted">' + full + ' van ' + M.length + ' weekdoelen gehaald · ' + got + ' van ' + tot + ' keer gedaan</div></div>';
+  }
+  h += '<div class="between" style="margin:6px 0 8px"><div class="section" style="margin:0">🎯 Jouw doelen</div><div class="flex">' + (M.length > 1 ? '<button class="btn small' + (dgOrder ? ' primary' : '') + '" data-a="dgorder">' + (dgOrder ? '✓ Klaar' : '↕️ Volgorde') + '</button>' : '') + '<button class="btn small" data-a="dgedit" data-id="">+ Doel</button></div></div>';
+  h += M.length ? '<div class="card list">' + M.map(function(g){ return dRow(g, true) + (dgOrder ? '' : dWeekStrip(g)); }).join('') + '</div><div class="tiny muted" style="margin:-4px 0 12px">Tik op een doel om het aan te passen. Je telt per week, dus een rustdag is prima.</div>'
+    : '<div class="card"><div class="small muted">Kleine gewoontes die je wilt volhouden: 🏋️ sporten 3× per week, 💊 vitamines elke dag, 🧘 10 minuten mediteren. Met een mini-versie (2 minuten mediteren) houd je het ook op drukke dagen vol.</div><button class="btn primary full" data-a="dgedit" data-id="" style="margin-top:12px">＋ Eerste doel</button></div>';
+  return h;
+}
+function dMove(id, dir){
+  var L = doelen(), mine = L.filter(function(g){ return g.wie === me() && !g.tijd && dVisible(g); }), i = mine.map(function(g){ return g.id; }).indexOf(id), j = i + dir;
+  if (i < 0 || j < 0 || j >= mine.length) return;
+  var a = L.indexOf(mine[i]), b = L.indexOf(mine[j]), t = L[a]; L[a] = L[b]; L[b] = t;
+  act([dgOp(L)]);
+}
+// Timer: groot aftellen, daarna trillen, een piep en automatisch afvinken
+var dgTimerSt = null;
+function dTimer(id){
+  var g = doelen().filter(function(x){ return x.id === id; })[0]; if (!g || !num(g.timer)) return;
+  var total = num(g.timer), left = total, paused = false, lock = null;
+  var ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--text);opacity:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px';
+  document.body.appendChild(ov);
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function(l){ lock = l; }, function(){}); } catch(e){}
+  var fmt = function(s){ s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + pad2(s % 60); };
+  var draw = function(){
+    var pc = 1 - left / total, R = 110, C = 2 * Math.PI * R;
+    ov.innerHTML = '<div style="font-size:40px">' + esc(g.em || '🎯') + '</div><div class="mid" style="text-align:center">' + esc(g.titel) + '</div>' +
+      '<div style="position:relative;width:260px;height:260px"><svg width="260" height="260" viewBox="0 0 260 260" style="transform:rotate(-90deg)"><circle cx="130" cy="130" r="' + R + '" fill="none" stroke="var(--line)" stroke-width="14"/><circle cx="130" cy="130" r="' + R + '" fill="none" stroke="var(--green)" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - pc)) + '"/></svg>' +
+      '<div style="position:absolute;inset:0;display:grid;place-items:center;font-size:58px;font-weight:800;font-variant-numeric:tabular-nums">' + fmt(left) + '</div></div>' +
+      '<div class="flex" style="gap:10px"><button class="btn" id="tm-p">' + (paused ? '▶️ Verder' : '⏸️ Pauze') + '</button><button class="btn" id="tm-a">+30 sec</button><button class="btn red" id="tm-x">Stoppen</button></div>' +
+      '<div class="tiny muted" style="text-align:center;max-width:280px">' + esc('Jij bent ' + dIk(g) + '.') + '</div>';
+    ov.querySelector('#tm-p').onclick = function(){ paused = !paused; draw(); };
+    ov.querySelector('#tm-a').onclick = function(){ left += 30; total += 30; draw(); };
+    ov.querySelector('#tm-x').onclick = function(){ stop(); };
+  };
+  var beep = function(){ try { var A = new (window.AudioContext || window.webkitAudioContext)(); [0, 0.35, 0.7].forEach(function(t){ var o = A.createOscillator(), v = A.createGain(); o.frequency.value = 880; v.gain.value = 0.25; o.connect(v); v.connect(A.destination); o.start(A.currentTime + t); o.stop(A.currentTime + t + 0.2); }); } catch(e){} try { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 500]); } catch(e){} };
+  var stop = function(){ clearInterval(dgTimerSt); dgTimerSt = null; try { if (lock) lock.release(); } catch(e){} ov.remove(); };
+  var last = Date.now();
+  draw();
+  clearInterval(dgTimerSt);
+  dgTimerSt = setInterval(function(){
+    var t = Date.now(), dt = (t - last) / 1000; last = t;
+    if (paused) return;
+    left -= dt;
+    if (left <= 0) { beep(); stop(); var R = dOn(g, ymd(today0())); if (R.length < dPer(g)) dCheck(g.id); return; }
+    var el = ov.querySelector('svg circle:nth-child(2)'), num0 = ov.querySelector('svg + div');
+    if (el && num0) { var C = 2 * Math.PI * 110; el.setAttribute('stroke-dashoffset', C * (left / total)); num0.textContent = fmt(left); }
+  }, 250);
+}
+function dgSheet(id){
+  var L = doelen(), g = L.filter(function(x){ return x.id === id; })[0], isNew = !g; g = g || {titel:'', em:'', pw:3, pd:1, mini:'', prive:'nee', samen:'ja', ik:'', bel:'', timer:0};
+  var TD = !isNew ? dOn(g, ymd(today0())) : [];
+  var sugg = function(t){ return dIkSugg(t).map(function(s){ return '<button class="chip" data-ik="' + esc(s) + '">' + esc(s) + '</button>'; }).join(''); };
+  var bg = sheet('<h2>' + (isNew ? '🎯 Nieuw doel' : esc((g.em || '🎯') + ' ' + g.titel)) + '</h2>' +
+    '<div class="grid2" style="grid-template-columns:70px 1fr"><div class="field"><label>Emoji</label><input id="dg-e" value="' + esc(g.em || '') + '" placeholder="🎯"></div><div class="field"><label>Wat wil je doen?</label><input id="dg-t" value="' + esc(g.titel) + '" placeholder="bijv. Sporten"></div></div>' +
+    '<div class="field"><label>Hoe vaak per week?</label>' + seg('dg-p', [1, 2, 3, 4, 5, 6, 7].map(function(n){ return [n, n === 7 ? 'elke dag' : n + '×']; }), num(g.pw, 3)) + '</div>' +
+    '<div class="field"><label>Hoe vaak per dag?</label>' + seg('dg-pd', [1, 2, 3, 4, 5, 8].map(function(n){ return [n, n + '×']; }), dPer(g)) + '<div class="tiny muted" style="margin-top:6px">Bijvoorbeeld 2× per dag vitamines of 8 glazen water. Een dag telt als je hem zo vaak hebt afgevinkt.</div></div>' +
+    '<div class="field"><label>Wie ben jij als je dit doet?</label><div class="flex"><span class="small muted" style="white-space:nowrap">Ik ben</span><input id="dg-ik" value="' + esc(g.ik || '') + '" placeholder="' + esc(dIkSugg(g.titel)[0]) + '"></div><div class="chips" id="dg-iks" style="margin-top:8px">' + sugg(g.titel) + '</div><div class="tiny muted">Bij elke keer afvinken krijg je dit te zien: niet “goed gedaan”, maar wie je bent.</div></div>' +
+    '<div class="field"><label>Timer (mag leeg)</label>' + seg('dg-tm', [[0,'Geen'],[30,'30 s'],[60,'1 m'],[120,'2 m'],[300,'5 m'],[600,'10 m'],[1200,'20 m']], num(g.timer)) + '<div class="tiny muted" style="margin-top:6px">Met ⏱️ start je het aftellen. Is de tijd om, dan trilt je telefoon en wordt het vanzelf afgevinkt.</div></div>' +
+    '<div class="field"><label>Beloning als je je weekdoel haalt (mag leeg)</label><input id="dg-b" value="' + esc(g.bel || '') + '" placeholder="bijv. reep chocolade"></div>' +
+    '<div class="field"><label>Mini-versie voor drukke dagen (mag leeg)</label><input id="dg-m" value="' + esc(g.mini || '') + '" placeholder="bijv. 10 push-ups of 2 minuten"></div>' +
+    '<div class="field"><label>Punten per gehaalde week</label>' + seg('dg-pt', [[10,'10'],[25,'25'],[50,'50'],[75,'75']], g.pts === undefined || g.pts === '' ? 25 : num(g.pts)) + '<div class="tiny muted" style="margin-top:6px">Lastig doel? Geef het meer punten. Lukt het een paar weken niet, dan komt er vanzelf een bonus bij (+25 per gemiste week, max +75). Elke 4 weken op rij: 150 extra.</div></div>' +
+    '<div class="field"><label>Wie ziet het?</label>' + seg('dg-v', [['nee','👀 Wij allebei'],['ja','🔒 Alleen ik']], String(g.prive) === 'ja' ? 'ja' : 'nee') + '</div>' +
+    '<div class="field"><label>Telt mee voor het samen-doel?</label>' + seg('dg-s', [['ja','Ja'],['nee','Nee']], String(g.samen) === 'nee' ? 'nee' : 'ja') + '</div>' +
+    '<div class="tiny muted" style="margin-bottom:12px">Alleen-ik doelen ziet ' + esc(D.other(me())) + ' niet in de app. Ze staan wel in jullie gezamenlijke sheet.</div>' +
+    '<button class="btn primary full" id="dg-go">Opslaan</button>' + (TD.length ? '<button class="btn full" style="margin-top:10px" id="dg-undo">↩️ Vandaag één terugzetten (' + TD.length + '/' + dPer(g) + ')</button>' : '') + (isNew ? '' : '<button class="btn red full" style="margin-top:10px" id="dg-del">Verwijderen</button>'));
+  ['#dg-p', '#dg-pd', '#dg-v', '#dg-s', '#dg-pt', '#dg-tm'].forEach(function(s){ segPick(bg, s); });
+  var ikIn = bg.querySelector('#dg-ik'), tIn = bg.querySelector('#dg-t'), wire = function(){ bg.querySelectorAll('[data-ik]').forEach(function(b){ b.onclick = function(){ ikIn.value = b.dataset.ik; }; }); };
+  wire();
+  tIn.addEventListener('change', function(){ bg.querySelector('#dg-iks').innerHTML = sugg(tIn.value); ikIn.placeholder = dIkSugg(tIn.value)[0]; wire(); });
+  bg.querySelector('#dg-go').onclick = function(){
+    var t = tIn.value.trim(); if (!t) return toast('Wat wil je doen?');
+    var f = {titel:t, em:bg.querySelector('#dg-e').value.trim() || dgEm(t), pw:Number(segVal(bg, '#dg-p')) || 3, pd:Number(segVal(bg, '#dg-pd')) || 1, ik:ikIn.value.trim(), timer:Number(segVal(bg, '#dg-tm')) || 0, bel:bg.querySelector('#dg-b').value.trim(), mini:bg.querySelector('#dg-m').value.trim(), prive:segVal(bg, '#dg-v') || 'nee', samen:segVal(bg, '#dg-s') || 'ja', pts:Number(segVal(bg, '#dg-pt')) || 25};
+    if (isNew) L.push(Object.assign({id:uid('dg'), wie:me(), sinds:ymd(today0())}, f)); else L.forEach(function(x){ if (x.id === g.id) Object.assign(x, f); });
+    closeSheet(); act([dgOp(L)], isNew ? '🎯 Doel toegevoegd' : 'Opgeslagen');
+  };
+  var un = bg.querySelector('#dg-undo'); if (un) un.onclick = function(){ closeSheet(); act([{op:'remove', tab:'afgevinkt', id:TD[TD.length - 1].id}], 'Eén teruggezet', 0, true); };
+  var del = bg.querySelector('#dg-del'); if (del) del.onclick = function(){ if (!confirm('Doel verwijderen?')) return; closeSheet(); act([dgOp(L.filter(function(x){ return x.id !== g.id; }))], 'Verwijderd'); };
+}
+
 function duwFor(g){ return dOn(g, ymd(today0()), 'duw').some(function(a){ return a.wie !== g.wie; }); }
 function samenBar(){
   var SD = samenDoel(); if (!SD) return '';
@@ -2242,8 +2511,8 @@ function doelenCard(){
   var M = G.filter(function(g){ return g.wie === me(); }), O = G.filter(function(g){ return g.wie !== me(); });
   return checkinCard() + '<div class="card"><div class="between"><div class="label">🎯 Doelen</div><button class="small muted" data-a="dgview">alles →</button></div><div class="list">' + M.concat(O).map(function(g){ return dRow(g, false); }).join('') + '</div>' + samenBar() + '</div>';
 }
-// Weekcheck: zaterdag t/m maandag
-function checkinWeek(){ var d = dagNr(); return d >= 6 ? D.curW : d === 1 ? D.curW - 1 : null; }
+// Weekcheck: vrijdag t/m zondag (de week loopt van zondag tot en met zaterdag)
+function checkinWeek(){ var d = dagNr(); return d === 5 || d === 6 ? D.curW : d === 7 ? D.curW - 1 : null; }
 function moods(w){ return (state.notities || []).filter(function(n){ return n.taak_key === 'mood:' + w; }); }
 var MOOD = ['', '😞', '😐', '🙂', '😄'];
 function checkinCard(){
@@ -2264,49 +2533,8 @@ function moodSheet(score){
   };
   setTimeout(function(){ var i = bg.querySelector('#md-t'); if (i) i.focus(); }, 250);
 }
-function doelenView(){
-  var G = normDoelen(), M = G.filter(function(g){ return g.wie === me(); }), O = G.filter(function(g){ return g.wie !== me(); }), SD = samenDoel();
-  var h = checkinCard() + tijdWidget('normaal');
-  h += '<div class="between" style="margin:6px 0 8px"><div class="section" style="margin:0">🎯 Jouw doelen</div><button class="btn small" data-a="dgedit" data-id="">+ Doel</button></div>';
-  h += M.length ? '<div class="card list">' + M.map(function(g){ return dRow(g, true) + dWeekStrip(g); }).join('') + '</div><div class="tiny muted" style="margin:-4px 0 12px">Tik op een doel om het aan te passen. Je telt per week, dus een rustdag is prima.</div>'
-    : '<div class="card"><div class="small muted">Kleine gewoontes die je wilt volhouden: 🏋️ sporten 3× per week, 💊 vitamines elke dag, 🧘 10 minuten mediteren. Haal je je weekdoel, dan krijg je punten voor de winkel, en lukt het een tijdje niet, dan groeit de bonus. Met een mini-versie (2 minuten mediteren) houd je het ook op drukke dagen vol.</div><button class="btn primary full" data-a="dgedit" data-id="" style="margin-top:12px">＋ Eerste doel</button></div>';
-  if (O.length) h += '<div class="section">👀 ' + esc(D.other(me())) + '</div><div class="card list">' + O.map(function(g){ return dRow(g, true); }).join('') + '</div><div class="tiny muted" style="margin:-4px 0 12px">👋 Duwtje = een seintje als het vandaag nog niet gedaan is. 🙌 High five als het wel gedaan is. 🤝 Deed je mee? Dan telt het voor jullie samen-doel.</div>';
-  h += '<div class="between" style="margin:14px 0 8px"><div class="section" style="margin:0">🤝 Samen-doel</div><button class="btn small" data-a="sdedit">' + (SD ? '✏️' : '+ Samen-doel') + '</button></div>';
-  h += SD ? '<div class="card">' + samenBar() + '</div>' : '<div class="card"><div class="small muted">Eén doel dat jullie samen vullen, bijvoorbeeld “deze week samen 8× bewogen”. Elke keer dat een van jullie een doel afvinkt dat meetelt, of meedoet met de ander, gaat de balk omhoog.</div></div>';
-  // Weekcheck geschiedenis
-  var hist = []; for (var w = D.curW; w > D.curW - 6; w--) { var Mo = moods(w); if (Mo.length) hist.push({w:w, M:Mo}); }
-  if (hist.length) h += '<div class="section">💬 Hoe ging jullie week</div><div class="card list">' + hist.map(function(x){ return '<div class="item" style="display:block"><div class="tiny muted">' + wLabel(x.w) + '</div>' + x.M.map(function(n){ var p = String(n.tekst).split('|'); return '<div class="small"><b style="color:' + pColor(n.wie) + '">' + esc(n.wie) + '</b> ' + MOOD[num(p[0])] + ' ' + esc(p.slice(1).join('|')) + '</div>'; }).join('') + '</div>'; }).join('') + '</div>';
-  return h;
-}
-function dWeekStrip(g){
-  var mon = wMonday(D.curW), T = today0();
-  return '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:-4px 0 10px 50px">' + [0, 1, 2, 3, 4, 5, 6].map(function(i){
-    var d = addD(mon, i), on = dOn(g, ymd(d))[0];
-    return '<div style="text-align:center;padding:4px 0;border-radius:8px;font-size:11px;background:' + (on ? pColor(g.wie) : 'var(--card2)') + ';color:' + (on ? '#0f1115' : 'var(--muted)') + ';font-weight:700;opacity:' + (d > T ? .4 : 1) + '">' + DAGK[d.getDay()] + '</div>';
-  }).join('') + '</div>';
-}
 var DGEM = {sport:'🏋️', gym:'🏋️', fitness:'🏋️', hardlop:'🏃', rennen:'🏃', wandel:'🚶', fiets:'🚴', zwem:'🏊', yoga:'🧘', medit:'🧘', vitamine:'💊', pil:'💊', water:'💧', lezen:'📖', boek:'📖', slaap:'😴', groente:'🥦', alcohol:'🚫', suiker:'🍬', telefoon:'📵', schermtijd:'📵', dagboek:'📓', taal:'🗣️', stretch:'🤸', tanden:'🪥'};
 function dgEm(t){ var n = String(t).toLowerCase(), k = Object.keys(DGEM).filter(function(x){ return n.indexOf(x) >= 0; })[0]; return k ? DGEM[k] : '🎯'; }
-function dgSheet(id){
-  var L = doelen(), g = L.filter(function(x){ return x.id === id; })[0], isNew = !g; g = g || {titel:'', em:'', pw:3, mini:'', prive:'nee', samen:'ja'};
-  var bg = sheet('<h2>' + (isNew ? '🎯 Nieuw doel' : esc((g.em || '🎯') + ' ' + g.titel)) + '</h2>' +
-    '<div class="grid2" style="grid-template-columns:70px 1fr"><div class="field"><label>Emoji</label><input id="dg-e" value="' + esc(g.em || '') + '" placeholder="🎯"></div><div class="field"><label>Wat wil je doen?</label><input id="dg-t" value="' + esc(g.titel) + '" placeholder="bijv. Sporten"></div></div>' +
-    '<div class="field"><label>Hoe vaak per week?</label>' + seg('dg-p', [1, 2, 3, 4, 5, 6, 7].map(function(n){ return [n, n === 7 ? 'elke dag' : n + '×']; }), num(g.pw, 3)) + '</div>' +
-    '<div class="field"><label>Mini-versie voor drukke dagen (mag leeg)</label><input id="dg-m" value="' + esc(g.mini || '') + '" placeholder="bijv. 10 push-ups of 2 minuten"></div>' +
-    '<div class="field"><label>Punten per gehaalde week</label>' + seg('dg-pt', [[10,'10'],[25,'25'],[50,'50'],[75,'75']], g.pts === undefined || g.pts === '' ? 25 : num(g.pts)) + '<div class="tiny muted" style="margin-top:6px">Lastig doel? Geef het meer punten. Lukt het een paar weken niet, dan komt er vanzelf een bonus bij (+25 per gemiste week, max +75). Elke 4 weken op rij: 150 extra.</div></div>' +
-    '<div class="field"><label>Wie ziet het?</label>' + seg('dg-v', [['nee','👀 Wij allebei'],['ja','🔒 Alleen ik']], String(g.prive) === 'ja' ? 'ja' : 'nee') + '</div>' +
-    '<div class="field"><label>Telt mee voor het samen-doel?</label>' + seg('dg-s', [['ja','Ja'],['nee','Nee']], String(g.samen) === 'nee' ? 'nee' : 'ja') + '</div>' +
-    '<div class="tiny muted" style="margin-bottom:12px">Alleen-ik doelen ziet ' + esc(D.other(me())) + ' niet in de app. Ze staan wel in jullie gezamenlijke sheet.</div>' +
-    '<button class="btn primary full" id="dg-go">Opslaan</button>' + (isNew ? '' : '<button class="btn red full" style="margin-top:10px" id="dg-del">Verwijderen</button>'));
-  ['#dg-p', '#dg-v', '#dg-s', '#dg-pt'].forEach(function(s){ segPick(bg, s); });
-  bg.querySelector('#dg-go').onclick = function(){
-    var t = bg.querySelector('#dg-t').value.trim(); if (!t) return toast('Wat wil je doen?');
-    var f = {titel:t, em:bg.querySelector('#dg-e').value.trim() || dgEm(t), pw:Number(segVal(bg, '#dg-p')) || 3, mini:bg.querySelector('#dg-m').value.trim(), prive:segVal(bg, '#dg-v') || 'nee', samen:segVal(bg, '#dg-s') || 'ja', pts:Number(segVal(bg, '#dg-pt')) || 25};
-    if (isNew) L.push(Object.assign({id:uid('dg'), wie:me(), sinds:ymd(today0())}, f)); else L.forEach(function(x){ if (x.id === g.id) Object.assign(x, f); });
-    closeSheet(); act([dgOp(L)], isNew ? '🎯 Doel toegevoegd' : 'Opgeslagen');
-  };
-  var del = bg.querySelector('#dg-del'); if (del) del.onclick = function(){ if (!confirm('Doel verwijderen?')) return; closeSheet(); act([dgOp(L.filter(function(x){ return x.id !== g.id; }))], 'Verwijderd'); };
-}
 function samenDoelSheet(){
   var SD = samenDoel() || {titel:'Samen bewegen', em:'🤝', aantal:8};
   var bg = sheet('<h2>🤝 Samen-doel</h2><div class="grid2" style="grid-template-columns:70px 1fr"><div class="field"><label>Emoji</label><input id="sd-e" value="' + esc(SD.em || '🤝') + '"></div><div class="field"><label>Naam</label><input id="sd-t" value="' + esc(SD.titel) + '"></div></div>' +
@@ -2373,15 +2601,15 @@ function menuTonight(){ return menuDay(D.curW, dagNr()); }
 function menuCard(){
   var w = D.curW + menuW, M = menuAll()[w] || {}, T = dagNr(), mon = wMonday(w);
   var h = '<div class="card"><div class="between"><div class="label">🍽️ Wat eten we</div><div class="seg" style="padding:3px;width:auto">' + [[0,'Deze week'],[1,'Volgende']].map(function(x){ return '<button class="' + (menuW === x[0] ? 'on' : '') + '" data-a="menuw" data-id="' + x[0] + '" style="padding:6px 10px;font-size:12px">' + x[1] + '</button>'; }).join('') + '</div></div><div class="list" style="margin-top:4px">';
-  for (var d = 1; d <= 7; d++) {
-    var x = M[d], dt = addD(mon, d - 1), now = menuW === 0 && d === T, past = menuW === 0 && d < T;
+  [7, 1, 2, 3, 4, 5, 6].forEach(function(d){
+    var x = M[d], dt = addD(mon, wpos(d) - 1), now = menuW === 0 && d === T, past = menuW === 0 && wpos(d) < wpos(T);
     h += '<div class="dayrow' + (now ? ' vandaag' : '') + '" data-a="menuday" data-id="' + w + '|' + d + '" style="cursor:pointer;' + (now ? 'border-radius:12px;padding-left:6px;padding-right:6px;' : '') + (past ? 'opacity:.5' : '') + '"><div class="dd"><span class="tiny muted">' + DAGK[dt.getDay()] + '</span><b>' + dt.getDate() + '</b></div><div style="flex:1;min-width:0">' +
       (x && x.g ? '<div class="small" style="font-weight:700">' + esc(x.g) + '</div>' + (x.wie ? '<div class="tiny muted">kok: <span style="color:' + (x.wie === 'Samen' ? 'var(--text)' : pColor(x.wie)) + '">' + esc(x.wie) + '</span></div>' : '') : '<div class="small muted">+ gerecht kiezen</div>') + '</div>' + (now ? '<span class="pill gold">vanavond</span>' : '') + '</div>';
-  }
+  });
   return h + '</div></div>';
 }
 function menuSheet(key){
-  var p = String(key).split('|'), w = Number(p[0]), d = Number(p[1]), x = menuDay(w, d) || {}, G = gerechten(), dt = addD(wMonday(w), d - 1);
+  var p = String(key).split('|'), w = Number(p[0]), d = Number(p[1]), x = menuDay(w, d) || {}, G = gerechten(), dt = addD(wMonday(w), wpos(d) - 1);
   var bg = sheet('<h2>🍽️ ' + DAGL[dt.getDay()] + ' ' + fmtD(dt) + '</h2>' +
     '<div class="field"><label>Wat eten we?</label><input id="mn-g" list="mn-list" value="' + esc(x.g || '') + '" placeholder="bijv. pasta pesto" autocomplete="off"><datalist id="mn-list">' + G.map(function(r){ return '<option value="' + esc(r.g) + '">'; }).join('') + '</datalist></div>' +
     (G.length ? '<div class="chips" style="margin-top:-4px">' + G.slice(0, 12).map(function(r, i){ return '<button class="chip" data-gi="' + i + '">' + esc(r.g) + '</button>'; }).join('') + '</div>' : '') +
@@ -2412,14 +2640,15 @@ function menuSheet(key){
 }
 var lijstSub = 'lijst';
 function boodschappenView(){
-  var sw0 = '<div class="seg" style="margin-bottom:12px">' + [['lijst','🛒 Lijst'],['menu','🍽️ Eten'],['voorraad','📦 Voorraad']].map(function(x){ return '<button class="' + (lijstSub === x[0] ? 'on' : '') + '" data-a="lijstsub" data-id="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  // Het menu blijft bovenaan staan terwijl je scrolt
+  var sw0 = '<div class="subnav"><div class="seg">' + [['lijst','🛒 Lijst'],['menu','🍽️ Eten'],['voorraad','📦 Voorraad']].map(function(x){ return '<button class="' + (lijstSub === x[0] ? 'on' : '') + '" data-a="lijstsub" data-id="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
   if (lijstSub === 'voorraad') return sw0 + voorraadView();
   if (lijstSub === 'menu') return sw0 + menuCard() + '<div class="tiny muted" style="margin:-4px 0 12px">Tik op een dag. Bewaar gerechten die vaak terugkomen, dan staan de ingrediënten de volgende keer meteen klaar.</div>';
   var all = state.boodschappen || [], open = bsOpen(), W = wIdx(new Date());
   var openNames = {}; open.forEach(function(b){ openNames[String(b.naam).toLowerCase()] = 1; });
   var freq = {}; all.forEach(function(b){ if (b.gekocht_op) { var k = String(b.naam).toLowerCase(); freq[k] = freq[k] || {n:0, naam:b.naam}; freq[k].n++; } });
   var often = Object.keys(freq).filter(function(k){ return !openNames[k]; }).sort(function(a, b){ return freq[b].n - freq[a].n; }).slice(0, 12);
-  var tn = menuTonight(), h = sw0 + (tn && tn.g ? '<div class="note" data-a="lijstsub" data-id="menu" style="cursor:pointer;margin-top:0">🍽️ Vanavond: <b>' + esc(tn.g) + '</b>' + (tn.wie ? ' · kok: ' + esc(tn.wie) : '') + '</div>' : '') + '<div class="card" style="position:sticky;top:var(--safe-t);z-index:12"><div class="flex"><input id="bs-in" placeholder="Wat moet er mee? bijv. 2 melk" autocomplete="off" enterkeyhint="done"><button class="btn primary" data-a="bsadd" style="padding:12px 16px">＋</button></div>' +
+  var tn = menuTonight(), h = sw0 + (tn && tn.g ? '<div class="note" data-a="lijstsub" data-id="menu" style="cursor:pointer;margin-top:0">🍽️ Vanavond: <b>' + esc(tn.g) + '</b>' + (tn.wie ? ' · kok: ' + esc(tn.wie) : '') + '</div>' : '') + '<div class="card" style="position:sticky;top:calc(var(--safe-t) + 58px);z-index:12"><div class="flex"><input id="bs-in" placeholder="Wat moet er mee? bijv. 2 melk" autocomplete="off" enterkeyhint="done"><button class="btn primary" data-a="bsadd" style="padding:12px 16px">＋</button></div>' +
     '<div class="chips" style="margin:10px 0 0">' + SHOPS.map(function(x){ return x[0]; }).map(function(w){ return '<button class="chip ' + (bsWaar === w ? 'on' : '') + '" style="background:' + (bsWaar === w ? '' : 'var(--card2)') + '" data-a="bswaar" data-id="' + w + '">' + (shopEm(w)) + w + '</button>'; }).join('') + '</div>' +
     (bsWaar === 'Anders' ? '<input id="bs-anders" placeholder="Waar? bijv. Etos, drogist" value="' + esc(bsAnders) + '" style="margin-top:8px">' : '') +
     (often.length ? '<div class="chips" style="margin:10px 0 0">' + often.map(function(k){ return '<button class="chip" data-a="bsquick" data-n="' + esc(freq[k].naam) + '">+ ' + esc(freq[k].naam) + '</button>'; }).join('') + '</div>' : '') + '</div>';
@@ -3106,7 +3335,7 @@ function weektaakSheet(id){
     '<div class="field"><label>Wie doet hem?</label>' + seg('w-o', D.spelers.map(function(n){ return [n, n]; }), t.eigenaar) + '</div>' +
     '<div class="field"><label>Punten</label>' + seg('w-p', [[5,'5'],[10,'10'],[15,'15'],[20,'20'],[30,'30'],[50,'50']], num(t.punten)) + '</div>' +
     '<div class="field"><label>Hoe vaak?</label>' + seg('w-e', [[1,'Elke week'],[2,'Om de week'],[4,'Elke 4 weken']], num(t.elke_weken, 1)) + '</div>' +
-    '<div class="field"><label>Op een vaste dag?</label><select id="w-d"><option value="">Nee, ergens in de week</option>' + DAGEN.map(function(d, n){ return '<option value="' + (n + 1) + '"' + (num(t.dag) === n + 1 ? ' selected' : '') + '>Ja, ' + d + '</option>'; }).join('') + '</select></div>' +
+    '<div class="field"><label>Op een vaste dag?</label><select id="w-d"><option value="">Nee, ergens in de week</option>' + [6, 0, 1, 2, 3, 4, 5].map(function(n){ var d = DAGEN[n]; return '<option value="' + (n + 1) + '"' + (num(t.dag) === n + 1 ? ' selected' : '') + '>Ja, ' + d + '</option>'; }).join('') + '</select></div>' +
     '<button class="btn primary full" id="w-go">Opslaan</button>' + (isNew ? '' : '<button class="btn red full" style="margin-top:10px" id="w-del">Verwijderen</button>'));
   segPick(bg, '#w-o'); segPick(bg, '#w-p'); segPick(bg, '#w-e');
   bg.querySelector('#w-go').onclick = function(){
@@ -3175,7 +3404,7 @@ function settingsSheet(){
     '<div class="field"><label>Naam</label><input id="s-dn" value="' + esc(s.doel_naam || '') + '" placeholder="bijv. Aanbouw"></div>' +
     '<div class="grid2"><div class="field"><label>Bedrag</label><input id="s-db" type="number" inputmode="decimal" value="' + (num(s.doel_bedrag) || '') + '"></div><div class="field"><label>Prijzen van jaar</label><input id="s-dj" type="number" value="' + esc(s.doel_prijsjaar || '') + '"></div></div>' +
     '<div class="section">Samenwerken</div>' +
-    '<div class="tiny muted" style="margin-bottom:8px">Het duel begint elke maandag op 0. Wie meer deed, krijgt het verschil als winkelpunten. Weektaken zelf leveren geen punten op, een streak van 4 weken wel. Er zijn geen strafpunten voor gemiste taken.</div>' +
+    '<div class="tiny muted" style="margin-bottom:8px">Het duel begint elke zondag op 0. Wie meer deed, krijgt het verschil als winkelpunten. Weektaken zelf leveren geen punten op, een streak van 4 weken wel. Er zijn geen strafpunten voor gemiste taken.</div>' +
     '<div class="field"><label>Gelijk binnen %</label><input id="s-gm" type="number" value="' + num(s.gelijk_marge, 10) + '"></div>' +
     '<div class="section">Sparen</div>' +
     '<div class="grid2"><div class="field"><label>Bonus maanddoel</label><input id="s-bm" type="number" value="' + num(s.bonus_maanddoel, 100) + '"></div><div class="field"><label>Impuls-opname</label><input id="s-si" type="number" value="' + num(s.straf_impuls, 30) + '"></div></div>' +
@@ -3433,16 +3662,43 @@ function tmanageSheet(){
 }
 
 // ---------- Taken-tab ----------
+// ---------- Privé to-do ----------
+// Per persoon in de instellingen (todo_<naam>). Alleen jij ziet ze in de app.
+function todos(){ var v = jset('todo_' + me(), []); return Array.isArray(v) ? v : []; }
+function todoOp(L){ var lim = ymd(addD(today0(), -14)); return {op:'set', key:'todo_' + me(), value:JSON.stringify(L.filter(function(x){ return !x.klaar || x.klaar >= lim; }))}; }
+function todoOpen(){ return todos().filter(function(x){ return !x.klaar; }); }
+function todoCard(full){
+  var T = ymd(today0()), L = todos().filter(function(x){ return !x.klaar || x.klaar >= (full ? ymd(addD(today0(), -7)) : T); });
+  L.sort(function(a, b){ return (a.klaar ? 1 : 0) - (b.klaar ? 1 : 0) || String(a.dag || '9').localeCompare(String(b.dag || '9')); });
+  var row = function(x){
+    var d = pd(x.dag), n = d ? ddiff(today0(), d) : null, sub = x.klaar ? 'klaar ' + fmtD(pd(x.klaar)) : d ? (n < 0 ? '<span style="color:var(--red)">' + fmtD(d) + ' · te laat</span>' : n === 0 ? '<span style="color:var(--gold)">vandaag</span>' : n === 1 ? 'morgen' : fmtD(d, true)) : '';
+    return '<div class="item" style="padding:8px 0' + (x.klaar ? ';opacity:.5' : '') + '"><button class="check rond" data-a="tdcheck" data-id="' + esc(x.id) + '" style="' + (x.klaar ? 'background:var(--green);border-color:var(--green);color:#062015' : '') + '" aria-label="Afvinken">' + (x.klaar ? '✓' : '') + '</button><div class="grow" data-a="tdedit" data-id="' + esc(x.id) + '" style="cursor:pointer;min-width:0"><div class="small" style="font-weight:650' + (x.klaar ? ';text-decoration:line-through' : '') + '">' + esc(x.t) + '</div>' + (sub ? '<div class="tiny muted">' + sub + '</div>' : '') + '</div></div>';
+  };
+  return '<div class="section">🔒 Privé <span class="muted">· ' + todoOpen().length + '</span></div><div class="card"><div class="flex"><input id="td-in" placeholder="Iets voor jezelf, bijv. tandarts bellen" autocomplete="off" enterkeyhint="done"><button class="btn primary" data-a="tdadd" style="padding:0 16px">＋</button></div>' +
+    (L.length ? '<div class="list" style="margin-top:6px">' + L.map(row).join('') + '</div>' : '<div class="tiny muted" style="margin-top:8px">Alleen jij ziet deze lijst. Tik op een to-do om een datum te zetten.</div>') + '</div>';
+}
+function todoAdd(t){ t = String(t || '').trim(); if (!t) return; var L = todos(); L.push({id:uid('td'), t:t, dag:'', klaar:''}); keepFocus = '#td-in'; act([todoOp(L)]); }
+function todoCheck(id){ var L = todos(); L.forEach(function(x){ if (x.id === id) x.klaar = x.klaar ? '' : ymd(today0()); }); var x = L.filter(function(y){ return y.id === id; })[0]; act([todoOp(L)], x && x.klaar ? '✅ ' + x.t : 'Teruggezet', x && x.klaar ? 40 : 0); }
+function todoSheet(id){
+  var L = todos(), x = L.filter(function(y){ return y.id === id; })[0]; if (!x) return;
+  var bg = sheet('<h2>🔒 To-do</h2><div class="field"><label>Wat?</label><input id="tq-t" value="' + esc(x.t) + '"></div><div class="field"><label>Wanneer? (mag leeg)</label><input type="date" id="tq-d" value="' + esc(x.dag || '') + '"></div>' +
+    '<button class="btn primary full" id="tq-go">Opslaan</button><button class="btn red full" style="margin-top:10px" id="tq-del">Verwijderen</button>');
+  bg.querySelector('#tq-go').onclick = function(){ var t = bg.querySelector('#tq-t').value.trim(); if (!t) return; x.t = t; x.dag = bg.querySelector('#tq-d').value; closeSheet(); act([todoOp(L)], 'Opgeslagen'); };
+  bg.querySelector('#tq-del').onclick = function(){ closeSheet(); act([todoOp(L.filter(function(y){ return y.id !== id; }))], 'Verwijderd'); };
+}
 function takenView(){
   var sel = taskWho === 'ik' ? me() : taskWho === 'ander' ? D.other(me()) : null;
   var all = weekAll(sel), open = all.filter(function(x){ return !x.done; });
   var cnt = {week:0, afval:0, oh:0, bounty:0}; open.forEach(function(x){ cnt[x.k]++; });
   var openB = bounties().filter(function(t){ return t.status === 'open'; }).length;
-  var h = awayBanner() + '<div class="actions"><button class="btn primary" data-a="tadd">＋ Toevoegen</button><button class="btn" data-a="tmanage">✏️ Aanpassen</button></div>';
   var G = gunsten().filter(function(t){ return (!sel || t.geclaimd_door === sel) && (t.status !== 'klaar' || wIdx(t.klaar_op) === D.curW); });
-  h += '<div class="chips">' + [['ik','Jij'],['ander',D.other(me())],['alles','Allebei']].map(function(c){ return '<button class="chip ' + (taskWho === c[0] ? 'on' : '') + '" data-tw="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>';
-  h += '<div class="seg segs" style="margin-bottom:12px">' + [['alles','📋','Alles', open.length],['week','🧹','Week', cnt.week],['afval','🗑️','Afval', cnt.afval],['oh','🛠️','Huis', cnt.oh],['bounty','📋','Regel', openB]].map(function(x){ return '<button class="' + (takSeg === x[0] ? 'on' : '') + '" data-ts="' + x[0] + '"><b>' + x[1] + '</b>' + x[2] + (x[3] ? '<span class="cnt">' + x[3] + '</span>' : '') + '</button>'; }).join('') + '</div>';
+  var nTd = todoOpen().length;
+  // Menu bovenaan (blijft staan bij scrollen), alles eronder
+  var h = '<div class="subnav"><div class="seg segs" style="margin-bottom:0!important">' + [['alles','📋','Alles', open.length],['prive','🔒','Privé', nTd],['week','🧹','Week', cnt.week],['afval','🗑️','Afval', cnt.afval],['oh','🛠️','Huis', cnt.oh],['bounty','🗓️','Ooit', openB]].map(function(x){ return '<button class="' + (takSeg === x[0] ? 'on' : '') + '" data-ts="' + x[0] + '"><b>' + x[1] + '</b>' + x[2] + (x[3] ? '<span class="cnt">' + x[3] + '</span>' : '') + '</button>'; }).join('') + '</div></div>';
   if (takSeg === 'doelen') takSeg = 'alles';
+  h += awayBanner();
+  if (takSeg !== 'prive') h += '<div class="chips">' + [['ik','Jij'],['ander',D.other(me())],['alles','Allebei']].map(function(c){ return '<button class="chip ' + (taskWho === c[0] ? 'on' : '') + '" data-tw="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>';
+  h += '<div class="actions"><button class="btn primary" data-a="tadd">＋ Toevoegen</button><button class="btn" data-a="tmanage">✏️ Aanpassen</button></div>';
   // Weekoverzicht
   var items = D.weekItems(D.curW), planned = {}, earned = {};
   D.spelers.forEach(function(n){ planned[n] = 0; earned[n] = 0; });
@@ -3450,11 +3706,13 @@ function takenView(){
   items.forEach(function(i){ planned[i.owner] = (planned[i.owner] || 0) + i.pts; });
   var tot = sum(D.spelers, function(n){ return planned[n]; }) || 1;
   var sec = function(title, n){ return '<div class="section">' + title + (n != null ? ' <span class="muted">· ' + n + '</span>' : '') + '</div>'; };
+  if (takSeg === 'alles') h += todayCard();
+  if ((takSeg === 'alles' || takSeg === 'prive') && taskWho !== 'ander') h += todoCard(takSeg === 'prive');
   if (takSeg === 'alles' && G.length) h += sec('🙏 Gunsten en extra taken') + '<div class="tasklist">' + G.slice().sort(function(a, b){ return (a.status === 'klaar') - (b.status === 'klaar') || prioRank(a) - prioRank(b) || String(a.dag || 'z').localeCompare(String(b.dag || 'z')); }).map(gunstRow).join('') + '</div>';
   var show = function(k){ return takSeg === 'alles' || takSeg === k; };
   if (show('week')) {
     var wk = all.filter(function(x){ return x.k === 'week'; }).map(function(x){ return x.i; });
-    wk.sort(function(a, b){ return (a.done || a.skip ? 1 : 0) - (b.done || b.skip ? 1 : 0) || (num(a.t.dag) || 8) - (num(b.t.dag) || 8); });
+    wk.sort(function(a, b){ return (a.done || a.skip ? 1 : 0) - (b.done || b.skip ? 1 : 0) || (wpos(a.t.dag) || 8) - (wpos(b.t.dag) || 8); });
     h += sec('🧹 Weektaken', wk.filter(function(i){ return !i.done && !i.skip && !i.akkoord; }).length) + (wk.length ? '<div class="tasklist">' + wk.map(weekTaskCard).join('') + '</div>' : '<div class="small muted">Geen weektaken.</div>');
   }
   if (ohReady() && show('afval')) {
@@ -3472,10 +3730,9 @@ function takenView(){
       .filter(function(t){ return !sel || t.status === 'open' || t.geclaimd_door === sel || t.klaar_door === sel; });
     if (f === 'klaar') B = B.slice().sort(function(a, b){ return String(b.klaar_op).localeCompare(String(a.klaar_op)); }).slice(0, 15);
     else B = B.slice().sort(function(a, b){ return (a.status === 'geclaimd' ? 0 : 1) - (b.status === 'geclaimd' ? 0 : 1); });
-    if (takSeg === 'alles') return h;
-    h += sec('📋 Regeltaken', B.length);
+    h += sec('🗓️ Ooit', B.length);
     if (takSeg === 'bounty') { var counts = {open:0, bezig:0, klaar:0}; bounties().forEach(function(t){ counts[t.status === 'geclaimd' ? 'bezig' : t.status === 'klaar' ? 'klaar' : 'open']++; }); h += '<div class="chips">' + [['open','Open'],['bezig','Bezig'],['klaar','Klaar']].map(function(c){ return '<button class="chip ' + (f === c[0] ? 'on' : '') + '" data-bf="' + c[0] + '">' + c[1] + ' ' + counts[c[0]] + '</button>'; }).join('') + '</div>'; }
-    h += B.length ? '<div class="tasklist">' + (takSeg === 'alles' ? B.slice(0, 4) : B).map(bountyCard).join('') + '</div>' + (takSeg === 'alles' && B.length > 4 ? '<button class="small muted" data-ts="bounty" style="padding:6px 0">+ nog ' + (B.length - 4) + ' →</button>' : '') : '<div class="empty">Geen regeltaken.</div>';
+    h += B.length ? '<div class="tasklist">' + (takSeg === 'alles' ? B.slice(0, 4) : B).map(bountyCard).join('') + '</div>' + (takSeg === 'alles' && B.length > 4 ? '<button class="small muted" data-ts="bounty" style="padding:6px 0">+ nog ' + (B.length - 4) + ' →</button>' : '') : '<div class="empty">Niets voor ooit.</div>';
   }
   return h;
 }
@@ -3588,7 +3845,7 @@ function todayItems(sel){
   var T = today0(), out = [], mine = function(w){ return !sel || !w || w === 'Samen' || w === sel; };
   if (ohReady()) pickups(1).forEach(function(o){ if (o.skip || afvalOut(o)) return; var w = afvalFor(o); if (mine(w)) out.push({k:'afval', o:o, who:w}); });
   gunsten().forEach(function(t){ var d = asDate(t.dag); if (t.status !== 'klaar' && (!d || d <= T) && mine(t.geclaimd_door)) out.push({k:'gunst', t:t, who:t.geclaimd_door, late:d && d < T}); });
-  D.weekItems(D.curW).forEach(function(i){ var n = num(i.t.dag); if (!i.done && !i.skip && n && i.type !== 'vorig' && n <= dagNr() && mine(i.owner)) out.push({k:'week', i:i, who:i.owner, late:n < dagNr()}); });
+  D.weekItems(D.curW).forEach(function(i){ var n = num(i.t.dag); if (!i.done && !i.skip && n && i.type !== 'vorig' && wpos(n) <= wpos(dagNr()) && mine(i.owner)) out.push({k:'week', i:i, who:i.owner, late:wpos(n) < wpos(dagNr())}); });
   if (ohReady()) ohAll().forEach(function(i){ if (i.V && ddiff(T, i.V) === 0 && mine(i.t.wie)) out.push({k:'oh', i:i, who:i.t.wie || 'Samen', late:i.V < T}); });
   return out;
 }
@@ -4016,7 +4273,7 @@ document.addEventListener('click', function(e){
     wtok:function(){ wtOk(id, el.dataset.w); }, wtunskip:function(){ wtUnskip(id, el.dataset.w); },
     tx:function(){ txSheet(id); }, catd:function(){ catDetail(id); }, catbudget:function(){ catSheet(id); }, rules:rulesSheet, alltx:function(){ showAll = true; render(); },
     zakov:function(){ ovWho = 'Zakelijk'; tab = 'financien'; finSub = 'maand'; render(); scrollTo(0, 0); },
-    belset:belSheet, koopok:function(){ koopAkkoord(id, true); }, koopnee:function(){ koopAkkoord(id, false); }, samenruil:function(){ var B = samenBeloning(); if (!B || !B.avail) return; act([{op:'add', tab:'ingewisseld', row:{id:uid('i'), beloning_id:'samen:' + uid('x'), datum:nowIso(), wie:me()}}, logOp('beloning', me() + ' wisselde de samen-beloning in: ' + B.SD.beloning)], '🎉 Geniet ervan samen: ' + B.SD.beloning, 200); }, vrnew:function(){ vrSheet(''); }, vredit:function(){ vrSheet(id); }, vrst:function(){ vrStatus(id, el.dataset.st); }, vrsugg:function(){ vrSuggest(id); },
+    belset:belSheet, hgeb:function(){ huisGeb = id; render(); }, hgebnew:gebNieuw, ideeadd:ideeAdd, idegsel:function(){ el.parentNode.querySelectorAll('[data-ideg]').forEach(function(b){ b.classList.toggle('on', b === el); }); }, ideedel:function(){ act([{op:'remove', tab:'notities', id:id}], 'Verwijderd'); }, ideeplan:function(){ ideePlan(id); }, gebset:function(){ gebSet(id); }, dgsub:function(){ dgSub = id; dgOrder = false; render(); scrollTo(0, 0); }, dgorder:function(){ dgOrder = !dgOrder; render(); }, dgup:function(){ dMove(id, -1); }, dgdown:function(){ dMove(id, 1); }, dgtimer:function(){ dTimer(id); }, koopok:function(){ koopAkkoord(id, true); }, koopnee:function(){ koopAkkoord(id, false); }, samenruil:function(){ var B = samenBeloning(); if (!B || !B.avail) return; act([{op:'add', tab:'ingewisseld', row:{id:uid('i'), beloning_id:'samen:' + uid('x'), datum:nowIso(), wie:me()}}, logOp('beloning', me() + ' wisselde de samen-beloning in: ' + B.SD.beloning)], '🎉 Geniet ervan samen: ' + B.SD.beloning, 200); }, vrnew:function(){ vrSheet(''); }, vredit:function(){ vrSheet(id); }, vrst:function(){ vrStatus(id, el.dataset.st); }, vrsugg:function(){ vrSuggest(id); },
     besteld:function(){ bestelSheet(id); }, bstbinnen:function(){ bstBinnen(id); }, bstgunst:function(){ bstGunst(id); },
     dgcheck:function(){ dCheck(id); }, dgmini:function(){ dCheck(id, true); }, dghi5:function(){ dSocial(id, 'hi5'); }, dgduw:function(){ dSocial(id, 'duw'); }, dgmee:function(){ dSocial(id, 'mee'); },
     dgedit:function(){ dgSheet(id); }, sdedit:samenDoelSheet, dgview:function(){ closeSheet(); tab = 'doelen'; render(); scrollTo(0, 0); }, mood:function(){ moodSheet(Number(id)); }, agnew:function(){ agNewSheet(); }, agall:agAllSheet, agopen:function(){ agOpen(id); }, agsave:agSaveId, lijstsub:function(){ lijstSub = id; render(); scrollTo(0, 0); }, menuw:function(){ menuW = Number(id); render(); }, menuday:function(){ menuSheet(id); }, afwezig:function(){ afwezigSheet(); }, prizeuse:function(){ var pz = prijzen().filter(function(x){ return x.key === id; })[0]; act([{op:'add', tab:'ingewisseld', row:{id:uid('i'), beloning_id:id, datum:nowIso(), wie:me()}}, logOp('beloning', me() + ' gebruikte: ' + (pz ? pz.em + ' ' + pz.t : ''))], '🎉 Genoten: ' + (pz ? pz.t : ''), 120); },
@@ -4042,7 +4299,7 @@ document.addEventListener('click', function(e){
   else if (a === 'settings') settingsSheet();
   else if (a === 'startpunt') startSheet();
   else if (a === 'log') logSheet();
-  else if (a === 'leave') { closeSheet(); cfg = {}; saveCfg(cfg); state = D = null; try { localStorage.removeItem(SEEN_KEY); } catch(x){} render(); }
+  else if (a === 'leave') { closeSheet(); try { localStorage.removeItem(STATE_KEY); } catch(x){} cfg = {}; saveCfg(cfg); state = D = null; try { localStorage.removeItem(SEEN_KEY); } catch(x){} render(); }
   else if (a === 'resetdemo') { closeSheet(); saveJ(DEMO_KEY, demoAll()); try { localStorage.removeItem(SEEN_KEY); } catch(x){} local = {revealed:{}, dismissed:0}; saveJ(LOCAL_KEY, local); refresh(); toast('Demo opnieuw begonnen'); }
   else if (a === 'share') {
     var link = document.getElementById('s-link').value;
@@ -4104,6 +4361,9 @@ document.addEventListener('click', function(e){
   else if (a === 'gohuis') { closeSheet(); tab = 'huis'; var sb = el.dataset.sub; if (sb === 'afval') { ohSub = 'plan'; ohPlanSub = 'afval'; } else if (sb === 'plan') { ohSub = 'plan'; ohPlanSub = 'plan'; } else ohSub = sb || 'over'; if (el.dataset.log) ohLog = el.dataset.log; render(); scrollTo(0, 0); }
   else if (a === 'afoutx') afvalOutOne(id, el.dataset.d);
   else if (a === 'afundo') afvalOutOne(id, el.dataset.d, true);
+  else if (a === 'tdadd') { var ti = document.getElementById('td-in'); var tv = ti ? ti.value : ''; if (ti) ti.value = ''; todoAdd(tv); }
+  else if (a === 'tdcheck') todoCheck(id);
+  else if (a === 'tdedit') todoSheet(id);
   else if (a === 'bsadd') { var bi = document.getElementById('bs-in'); var bv = bi ? bi.value : ''; if (bi) bi.value = ''; bsAdd(bv); }
   else if (a === 'bsquick') { keepFocus = null; bsAdd(el.dataset.n); }
   else if (a === 'bsbuy') act([{op:'update', tab:'boodschappen', id:id, fields:{gekocht_door:me(), gekocht_op:ymd(today0())}}]);
@@ -4124,6 +4384,8 @@ function taskTitle(id){ var t = taskById(id); return t ? t.titel : ''; }
 
 document.addEventListener('keydown', function(e){
   if (e.key === 'Enter' && e.target && e.target.id === 'bd-in') { e.preventDefault(); keepFocus = '#bd-in'; bdAdd('los'); return; }
+  if (e.key === 'Enter' && e.target && e.target.id === 'id-in') { e.preventDefault(); ideeAdd(); return; }
+  if (e.key === 'Enter' && e.target && e.target.id === 'td-in') { e.preventDefault(); var tv2 = e.target.value; e.target.value = ''; todoAdd(tv2); return; }
   if (e.key === 'Enter' && e.target && e.target.id === 'bs-in') { e.preventDefault(); var v = e.target.value; e.target.value = ''; keepFocus = '#bs-in'; bsAdd(v); }
 });
 document.addEventListener('input', function(e){
@@ -4250,11 +4512,6 @@ function dankSheet(reden){
 // ---------- Doelen compact en tijd ----------
 function gMine(g){ return g.wie === me() || g.wie === 'Samen'; }
 function normDoelen(){ return doelen().filter(function(g){ return !g.tijd && dVisible(g); }); }
-function dMini(g){
-  var T = ymd(today0()), done = dOn(g, T)[0], n = dWeek(g, D.curW).length, pw = Math.max(1, num(g.pw, 1)), mine = gMine(g);
-  var right = mine ? '<button class="check rond" data-a="dgcheck" data-id="' + esc(g.id) + '" style="' + (done ? 'background:var(--green);border-color:var(--green);color:#062015' : '') + '" aria-label="Afvinken">' + (done ? '✓' : '') + '</button>' : (done ? '<span class="pill gold">✓ vandaag</span>' : '');
-  return '<div class="flex" style="padding:6px 0"><div style="font-size:18px;width:24px;text-align:center">' + esc(g.em || '🎯') + '</div><div class="small" style="flex:1;min-width:0;cursor:pointer" data-a="dgedit" data-id="' + esc(g.id) + '"><b style="font-weight:650">' + esc(g.titel) + '</b>' + (g.wie === 'Samen' ? ' <span class="tiny muted">samen</span>' : !mine ? ' <span class="tiny" style="color:' + pColor(g.wie) + '">' + esc(g.wie) + '</span>' : '') + ' <span class="tiny muted">' + n + '/' + pw + (n >= pw ? ' ✓' : '') + '</span></div>' + right + '</div>';
-}
 function tijdGoals(){
   var L = doelen(), f = function(t, w){ return L.filter(function(g){ return g.tijd === t && (!w || g.wie === w); })[0]; };
   return {zelf:f('zelf', me()), ander:f('zelf', D.other(me())), samen:f('samen')};
@@ -4289,7 +4546,7 @@ function doelenWidget(sz){
   if (sz === 'groot') return doelenCard();
   var G = normDoelen(), M = G.filter(function(g){ return g.wie === me(); }), O = G.filter(function(g){ return g.wie !== me(); });
   if (sz === 'klein') {
-    var nd = M.filter(function(g){ return dWeek(g, D.curW).length >= Math.max(1, num(g.pw, 1)); }).length, today = M.filter(function(g){ return dOn(g, ymd(today0()))[0]; }).length;
+    var nd = M.filter(function(g){ return dWeek(g, D.curW).length >= Math.max(1, num(g.pw, 1)); }).length, today = M.filter(function(g){ return dDoneRow(g, ymd(today0())); }).length;
     return '<div class="tile" data-a="dgview"><div class="label">🎯 Doelen</div><div><div class="v">' + nd + '/' + M.length + '</div><div class="tiny muted">weekdoelen gehaald · ' + today + ' vandaag ✓</div></div></div>';
   }
   if (!G.length) return '<div class="card"><div class="between"><div class="label">🎯 Doelen</div><button class="small muted" data-a="dgview">alles →</button></div><div class="small muted" style="margin-top:6px">Nog geen doelen. Tik op alles → om er een te maken.</div></div>';
@@ -4809,12 +5066,14 @@ function menuView(){
     grp('🏠 Huis', [
       it('🏡', 'Overzicht', 'kosten en voortgang', go('huis:over')),
       it('🛠️', 'Onderhoud', 'planning', go('huis:plan:plan')),
+      it('💡', 'Ideeën', 'per gebied', go('huis:idee')),
       it('🗑️', 'Afval', 'ophaaldagen', go('huis:plan:afval')),
       it('📚', 'Huisboek', 'apparaten, verf', go('huis:boek:alles')),
       it('📟', 'Meterstanden', '', go('huis:boek:meter')),
       it('📝', 'Logboek', 'wat er gedaan is', go('huis:log'))]) +
     grp('🧹 Samen', [
       it('✅', 'Taken', 'deze week', go('taken:alles')),
+      it('🔒', 'Privé to-do', 'alleen voor jou', go('taken:prive')),
       it('🎯', 'Doelen', 'persoonlijk', go('doelen')),
       it('⏳', 'Tijd voor jezelf en elkaar', '', A('tijdset')),
       it('🏆', 'Maand-challenge', '', chCur() ? 'data-a="chopen" data-id="' + esc(chCur().id) + '"' : A('chnew')),
@@ -4921,8 +5180,13 @@ function homeCopyFrom(){
 
 // ================= Start =================
 loadQueue();
+(function(){
+  var c = !cfg.demo && cfg.url ? loadJ(STATE_KEY, null) : null;
+  if (!c || c.url !== cfg.url || !c.S) return;
+  try { state = c.S; queue.forEach(function(o){ applyOps(state, o); }); D = derive(state); ovMonth = lastDataMonth(); cmpMode = D.set.vergelijk === 'euro' ? 'euro' : 'procent'; } catch(e){ state = D = null; }
+})();
 render();
-if (cfg.demo || (cfg.url && cfg.code)) api('state').then(function(S){ queue.forEach(function(o){ applyOps(S, o); }); setTimeout(pump, 500); state = S; D = derive(S); ovMonth = lastDataMonth(); setTimeout(function(){ try { runReminders(); } catch(e){} }, 1500); cmpMode = D.set.vergelijk === 'euro' ? 'euro' : 'procent'; var seen = loadJ(SEEN_KEY, null); if (!seen) saveJ(SEEN_KEY, {ch:D.chDone, lvl:D.lvl, boss:D.boss.dead ? D.curM : '', ready:D.readyCount}); render(); }).catch(function(){ online = false; render(); });
+if (cfg.demo || (cfg.url && cfg.code)) api('state').then(function(S){ keepState(S); queue.forEach(function(o){ applyOps(S, o); }); setTimeout(pump, 500); state = S; D = derive(S); ovMonth = lastDataMonth(); setTimeout(function(){ try { runReminders(); } catch(e){} }, 1500); cmpMode = D.set.vergelijk === 'euro' ? 'euro' : 'procent'; var seen = loadJ(SEEN_KEY, null); if (!seen) saveJ(SEEN_KEY, {ch:D.chDone, lvl:D.lvl, boss:D.boss.dead ? D.curM : '', ready:D.readyCount}); render(); }).catch(function(){ online = false; render(); });
 // Elke 2,5 seconde kort vragen of er iets veranderd is; alleen dan alles ophalen.
 function pollRev(){
   if (cfg.demo || !cfg.url || !cfg.code || !cfg.who || revBusy || busy || queue.length || document.visibilityState !== 'visible') return;
