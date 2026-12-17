@@ -183,7 +183,8 @@ a{color:var(--blue)}
 .months button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
 .stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stat3 .metric .v{font-size:26px}
-.subnav{position:sticky;top:var(--safe-t);z-index:15;background:var(--bg);padding:4px 0 10px;margin:-4px 0 2px;box-shadow:0 calc(-1 * var(--safe-t)) 0 var(--bg)}
+.top.stick{position:sticky;top:var(--safe-t);z-index:16;background:var(--bg);margin-bottom:0;padding-bottom:10px;box-shadow:0 calc(-1 * var(--safe-t)) 0 var(--bg)}
+.subnav{position:sticky;top:calc(var(--safe-t) + var(--toph, 0px));z-index:15;background:var(--bg);padding:4px 0 10px;margin:-4px 0 2px;box-shadow:0 calc(-1 * var(--safe-t)) 0 var(--bg)}
 .subnav .seg button{font-size:13px;padding:9px 4px}
 .bin{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border-radius:10px;padding:6px 10px;font-weight:700;font-size:14px;margin:8px 6px 0 0}
 .afv{background:linear-gradient(135deg,#14261f,#1b2230)}
@@ -196,7 +197,6 @@ a{color:var(--blue)}
 .chips .pill{font-size:11px}
 /* Versie 4 */
 .check.rond{width:28px;height:28px;border-radius:9px;border:2px solid var(--line);flex-shrink:0}
-.vandaag{box-shadow:0 0 0 1.5px var(--gold) inset}
 .sheet{position:relative;overscroll-behavior:contain}
 .sheet .x{position:sticky;top:0;float:right;width:36px;height:36px;border-radius:50%;background:var(--card2);z-index:5;font-size:16px;margin:-6px -4px 0 8px}
 .stick{position:sticky;bottom:calc(-22px - var(--safe-b));background:var(--card);padding:10px 0 calc(12px + var(--safe-b))}
@@ -1144,6 +1144,7 @@ function render(){
   else if (tab === 'overzicht') { tab = 'financien'; finSub = 'maand'; }
   var y = scrollY, ae = document.activeElement, fid = ae && ae.id && root.contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName) ? ae.id : null, fval = fid ? ae.value : null;
   root.innerHTML = '<div class="app">' + topBar() + pendBar() + ({home:homeView, financien:finView, huis:huisTabView, taken:takenView, boodschappen:boodschappenView, winkel:winkelView, menu:menuView, doelen:function(){ return doelenView(); }}[tab] || homeView)() + '</div>' + navBar();
+  var tp = root.querySelector('.top.stick'); document.documentElement.style.setProperty('--toph', (tp ? tp.offsetHeight : 0) + 'px');
   scrollTo(0, y);
   var fe = keepFocus || (fid ? '#' + fid : null); keepFocus = null;
   if (fe) { var n = root.querySelector(fe); if (n) { if (fid && fe === '#' + fid) n.value = fval; try { n.focus({preventScroll:true}); } catch(e){ n.focus(); } } }
@@ -2648,7 +2649,7 @@ function boodschappenView(){
   var openNames = {}; open.forEach(function(b){ openNames[String(b.naam).toLowerCase()] = 1; });
   var freq = {}; all.forEach(function(b){ if (b.gekocht_op) { var k = String(b.naam).toLowerCase(); freq[k] = freq[k] || {n:0, naam:b.naam}; freq[k].n++; } });
   var often = Object.keys(freq).filter(function(k){ return !openNames[k]; }).sort(function(a, b){ return freq[b].n - freq[a].n; }).slice(0, 12);
-  var tn = menuTonight(), h = sw0 + (tn && tn.g ? '<div class="note" data-a="lijstsub" data-id="menu" style="cursor:pointer;margin-top:0">🍽️ Vanavond: <b>' + esc(tn.g) + '</b>' + (tn.wie ? ' · kok: ' + esc(tn.wie) : '') + '</div>' : '') + '<div class="card" style="position:sticky;top:calc(var(--safe-t) + 58px);z-index:12"><div class="flex"><input id="bs-in" placeholder="Wat moet er mee? bijv. 2 melk" autocomplete="off" enterkeyhint="done"><button class="btn primary" data-a="bsadd" style="padding:12px 16px">＋</button></div>' +
+  var tn = menuTonight(), h = sw0 + (tn && tn.g ? '<div class="note" data-a="lijstsub" data-id="menu" style="cursor:pointer;margin-top:0">🍽️ Vanavond: <b>' + esc(tn.g) + '</b>' + (tn.wie ? ' · kok: ' + esc(tn.wie) : '') + '</div>' : '') + '<div class="card"><div class="flex"><input id="bs-in" placeholder="Wat moet er mee? bijv. 2 melk" autocomplete="off" enterkeyhint="done"><button class="btn primary" data-a="bsadd" style="padding:12px 16px">＋</button></div>' +
     '<div class="chips" style="margin:10px 0 0">' + SHOPS.map(function(x){ return x[0]; }).map(function(w){ return '<button class="chip ' + (bsWaar === w ? 'on' : '') + '" style="background:' + (bsWaar === w ? '' : 'var(--card2)') + '" data-a="bswaar" data-id="' + w + '">' + (shopEm(w)) + w + '</button>'; }).join('') + '</div>' +
     (bsWaar === 'Anders' ? '<input id="bs-anders" placeholder="Waar? bijv. Etos, drogist" value="' + esc(bsAnders) + '" style="margin-top:8px">' : '') +
     (often.length ? '<div class="chips" style="margin:10px 0 0">' + often.map(function(k){ return '<button class="chip" data-a="bsquick" data-n="' + esc(freq[k].naam) + '">+ ' + esc(freq[k].naam) + '</button>'; }).join('') + '</div>' : '') + '</div>';
@@ -3724,7 +3725,7 @@ function takenView(){
     h += sec('🛠️ Onderhoud deze week', oh.length) + (oh.length ? '<div class="tasklist">' + oh.map(ohRow).join('') + '</div>' : '<div class="small muted">Geen onderhoud deze week 👌</div>');
     if (takSeg === 'oh') h += '<button class="btn full" data-a="gohuis" data-sub="plan" style="margin-top:10px">Hele onderhoudsplanning →</button>';
   }
-  if (show('bounty')) {
+  if (takSeg === 'bounty') {
     var f = takSeg === 'alles' ? 'actief' : bountyFilter;
     var B = bounties().filter(function(t){ return f === 'actief' ? t.status !== 'klaar' : f === 'open' ? t.status === 'open' : f === 'bezig' ? t.status === 'geclaimd' : t.status === 'klaar'; })
       .filter(function(t){ return !sel || t.status === 'open' || t.geclaimd_door === sel || t.klaar_door === sel; });
@@ -5163,7 +5164,7 @@ function navBar(){
 function topBar(){
   var st = cfg.demo ? '<span class="sync"' + (cfg.url ? ' data-a="demooff" style="cursor:pointer"' : '') + '><i class="dot demo"></i>Demo' + (cfg.url ? ' ✕' : '') + '</span>' : !online ? '<span class="sync"><i class="dot off"></i>Offline</span>' : '';
   var back = tab === 'huis' ? '<button class="small muted" data-tab="home" style="margin-bottom:6px">‹ Home</button>' : tab === 'winkel' || tab === 'financien' ? '<button class="small muted" data-tab="menu" style="margin-bottom:6px">‹ Menu</button>' : '';
-  return back + '<div class="top"><div><h1>' + esc(tab === 'home' ? me() : (TITLES[tab] || 'HuisQuest')) + '</h1>' + (st ? '<div class="sub">' + st + '</div>' : '') + '</div></div>';
+  return back + '<div class="top' + (tab === 'taken' || tab === 'boodschappen' ? ' stick' : '') + '"><div><h1>' + esc(tab === 'home' ? me() : (TITLES[tab] || 'HuisQuest')) + '</h1>' + (st ? '<div class="sub">' + st + '</div>' : '') + '</div></div>';
 }
 
 // Eenmalig: Cynthia krijgt de huidige home-indeling van Auke als basis (daarna past ze hem zelf aan)
