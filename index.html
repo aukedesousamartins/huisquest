@@ -3707,7 +3707,7 @@ function takenView(){
   items.forEach(function(i){ planned[i.owner] = (planned[i.owner] || 0) + i.pts; });
   var tot = sum(D.spelers, function(n){ return planned[n]; }) || 1;
   var sec = function(title, n){ return '<div class="section">' + title + (n != null ? ' <span class="muted">· ' + n + '</span>' : '') + '</div>'; };
-  if (takSeg === 'alles') h += todayCard();
+  if (takSeg === 'alles') h += todayCard(0, true);
   if ((takSeg === 'alles' || takSeg === 'prive') && taskWho !== 'ander') h += todoCard(takSeg === 'prive');
   if (takSeg === 'alles' && G.length) h += sec('🙏 Gunsten en extra taken') + '<div class="tasklist">' + G.slice().sort(function(a, b){ return (a.status === 'klaar') - (b.status === 'klaar') || prioRank(a) - prioRank(b) || String(a.dag || 'z').localeCompare(String(b.dag || 'z')); }).map(gunstRow).join('') + '</div>';
   var show = function(k){ return takSeg === 'alles' || takSeg === k; };
@@ -3850,7 +3850,7 @@ function todayItems(sel){
   if (ohReady()) ohAll().forEach(function(i){ if (i.V && ddiff(T, i.V) === 0 && mine(i.t.wie)) out.push({k:'oh', i:i, who:i.t.wie || 'Samen', late:i.V < T}); });
   return out;
 }
-function todayCard(limit){
+function todayCard(limit, losKop){
   var L = todayItems(null).filter(function(x){ return (!x.late || x.k === 'afval' || (x.k === 'gunst' && x.t.prioriteit === 'hoog')) && !(x.k === 'week' && laterOn(x.i)); }), extraN = 0, BR = belangrijkRows(); if (limit && L.length > limit) { extraN = L.length - limit; L = L.slice(0, limit); }
   var chk = function(a, id, x){ return '<button class="check rond" data-a="' + a + '" data-id="' + esc(id) + '"' + (x || '') + ' aria-label="Afvinken"></button>'; };
   var rows = L.map(function(x){
@@ -3863,7 +3863,9 @@ function todayCard(limit){
   }).join('');
   var PK = bstToday(); rows += PK.map(function(b){ var v = pd(b.verwacht); return '<div class="flex" style="padding:7px 0"><button class="check rond" data-a="bstbinnen" data-id="' + esc(b.id) + '" aria-label="Binnen"></button><div style="flex:1;min-width:0"><div>📦 Pakket van ' + esc(b.shop) + '</div><div class="tiny muted">' + (ddiff(today0(), v) < 0 ? 'had ' + fmtD(v) + ' moeten komen' : 'vandaag verwacht') + '</div></div><button class="btn small" data-a="bstgunst" data-id="' + esc(b.id) + '">🙏 Ophalen?</button></div>'; }).join('');
   rows = BR + rows + (extraN ? '<div class="small muted" data-tab="taken" style="cursor:pointer;padding-top:6px">+ nog ' + extraN + ' →</div>' : '') + liggenLine(liggenItems().length);
-  return '<div class="card vandaag"><div class="between"><div class="label">📌 Vandaag</div><button class="btn small" data-a="gunstnew">🙏 Vraag iets</button></div>' + (L.length || PK.length || BR ? rows : '<div class="small muted" style="margin-top:8px">Niets met een vaste dag vandaag.</div>' + rows) + '</div>';
+  var body = L.length || PK.length || BR ? rows : '<div class="small muted"' + (losKop ? '' : ' style="margin-top:8px"') + '>Niets met een vaste dag vandaag.</div>' + rows;
+  if (losKop) return '<div class="section">📌 Vandaag <span class="muted">· ' + (L.length + PK.length) + '</span></div><div class="card vandaag">' + body + '</div>';
+  return '<div class="card vandaag"><div class="between"><div class="label">📌 Vandaag</div><button class="btn small" data-a="gunstnew">🙏 Vraag iets</button></div>' + body + '</div>';
 }
 
 // ---------- Gezamenlijke Google Agenda ----------
