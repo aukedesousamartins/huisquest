@@ -5164,7 +5164,7 @@ function navBar(){
 function topBar(){
   var st = cfg.demo ? '<span class="sync"' + (cfg.url ? ' data-a="demooff" style="cursor:pointer"' : '') + '><i class="dot demo"></i>Demo' + (cfg.url ? ' ✕' : '') + '</span>' : !online ? '<span class="sync"><i class="dot off"></i>Offline</span>' : '';
   var back = tab === 'huis' ? '<button class="small muted" data-tab="home" style="margin-bottom:6px">‹ Home</button>' : tab === 'winkel' || tab === 'financien' ? '<button class="small muted" data-tab="menu" style="margin-bottom:6px">‹ Menu</button>' : '';
-  return back + '<div class="top' + (tab === 'taken' || tab === 'boodschappen' ? ' stick' : '') + '"><div><h1>' + esc(tab === 'home' ? me() : (TITLES[tab] || 'HuisQuest')) + '</h1>' + (st ? '<div class="sub">' + st + '</div>' : '') + '</div></div>';
+  return back + '<div class="top' + (tab === 'taken' || tab === 'boodschappen' || tab === 'doelen' ? ' stick' : '') + '"><div><h1>' + esc(tab === 'home' ? me() : (TITLES[tab] || 'HuisQuest')) + '</h1>' + (st ? '<div class="sub">' + st + '</div>' : '') + '</div></div>';
 }
 
 // Eenmalig: Cynthia krijgt de huidige home-indeling van Auke als basis (daarna past ze hem zelf aan)
